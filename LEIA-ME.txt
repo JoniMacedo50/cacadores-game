@@ -18,7 +18,7 @@ CAÇADORES
 - Benício: escopeta + Escalar árvores, pedras e torres (lá de cima os bichos não veem ele)
 - Benjamin: metralhadora + Soco (atordoa o bicho de perto)
 
-PONTOS: coelho 5 · veado 10 · javali 15 · urso 30 · URSO GIGANTE 50 para cada um que ajudou
+PONTOS: coelho 5 · veado 10 · javali 15 · lobo 20 · urso 30 · VEADO DOURADO 40 · URSO GIGANTE 50 para cada um que ajudou
 
 PERIGO: javalis e ursos atacam e tiram vida. Quem desmaiar é levantado por um amigo que
 chegar perto (ou volta sozinho ao acampamento depois de alguns segundos).
@@ -36,3 +36,9 @@ CONTROLES
 
 Na primeira vez o computador precisa de internet para baixar os gráficos 3D.
 Depois disso funciona sem internet. Para desligar: feche a janela do Terminal.
+
+NOVIDADES: lobos atacam em matilha; o acampamento (ponto laranja no radar) é seguro e recupera a vida;
+a caçada vai da tarde ao pôr do sol; botão MIRAR (ou botão direito do mouse) dá zoom.
+
+LINK ONLINE: https://cacadores-da-floresta.onrender.com
+Para atualizar o link online depois de mudanças:  git add . && git commit -m "atualização" && git push

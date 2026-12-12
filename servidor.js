@@ -82,9 +82,12 @@ const TYPES = {
   deer: { hp: 3, pts: 10, walk: 1.6, run: 9, fear: 18, count: 7 },
   boar: { hp: 4, pts: 15, walk: 1.4, run: 7.5, fear: 13, aggro: 7, dmg: 20, reach: 1.5, count: 5 },
   bear: { hp: 8, pts: 30, walk: 1.2, run: 6.6, fear: 0, aggro: 16, dmg: 30, reach: 1.9, count: 2 },
+  wolf: { hp: 3, pts: 20, walk: 1.9, run: 8.4, fear: 0, aggro: 15, dmg: 12, reach: 1.5, count: 4 },
+  gold: { hp: 3, pts: 40, walk: 2.2, run: 12, fear: 26, count: 1 },
   giant: { hp: 45, pts: 50, walk: 1.2, run: 6.1, fear: 0, aggro: 22, dmg: 45, reach: 3.3, count: 1 }
 };
-const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant'];
+const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant', 'wolf', 'gold'];
+const CAMP_R = 8;
 const WORLD_R = 88, ROUND_MS = 180000;
 const players = new Map(), animals = [];
 let phase = 'lobby', roundEnd = 0, nextId = 1;
@@ -108,13 +111,14 @@ function resetAnimal(a) {
 function initAnimals() {
   animals.length = 0; let id = 0;
   for (const t of TYPE_LIST) for (let i = 0; i < TYPES[t].count; i++) { const a = { id: id++, type: t }; resetAnimal(a); animals.push(a); }
+  const pack = animals.filter(a => a.type === 'wolf'); pack.forEach((w, i) => { if (i) { w.x = pack[0].x + rand(-5, 5); w.z = pack[0].z + rand(-5, 5); } });
 }
 initAnimals();
 
 function nearestPlayer(a) {
   let best = null, bd = 1e9;
   for (const p of players.values()) {
-    if (!p.joined || p.up || p.down) continue; // quem está no alto da árvore fica invisível para os bichos
+    if (!p.joined || p.up || p.down || Math.hypot(p.x, p.z) < CAMP_R) continue; // acampamento é zona segura // quem está no alto da árvore fica invisível para os bichos
     const d = Math.hypot(p.x - a.x, p.z - a.z);
     if (d < bd) { bd = d; best = p; }
   }
@@ -136,7 +140,7 @@ function turn(a, b, max) {
   return Math.abs(d) <= max ? b : a + Math.sign(d) * max;
 }
 function contact(a, p) {
-  const T = TYPES[a.type], ang = Math.atan2(a.x - p.x, a.z - p.z), big = a.type !== 'boar', nm = a.type === 'giant' ? 'O Urso Gigante' : a.type === 'bear' ? 'O urso' : 'O javali';
+  const T = TYPES[a.type], ang = Math.atan2(a.x - p.x, a.z - p.z), big = a.type === 'bear' || a.type === 'giant', nm = a.type === 'giant' ? 'O Urso Gigante' : a.type === 'bear' ? 'O urso' : a.type === 'wolf' ? 'Um lobo' : 'O javali';
   let dmg = T.dmg;
   if (p.cls === 'papai') {
     dmg = Math.round(dmg * .4);
@@ -166,7 +170,8 @@ function tickPlayers(dt) {
       for (const q of players.values()) if (q !== p && q.joined && !q.down && Math.hypot(q.x - p.x, q.z - p.z) < 3.5) mate = true;
       p.downT -= dt * (mate ? 5 : 1);
       if (p.downT <= 0) { p.down = false; p.hp = mate ? 60 : 100; p.lastHit = now; p.conn.send({ t: 'up', camp: !mate }); if (!mate) { p.x = 0; p.z = 0; } }
-    } else if (p.hp < 100 && now - p.lastHit > 6000) p.hp = Math.min(100, p.hp + 4 * dt);
+    } else if (p.hp < 100 && Math.hypot(p.x, p.z) < CAMP_R) p.hp = Math.min(100, p.hp + 18 * dt);
+    else if (p.hp < 100 && now - p.lastHit > 6000) p.hp = Math.min(100, p.hp + 4 * dt);
   }
 }
 function tick(dt) {
@@ -179,8 +184,9 @@ function tick(dt) {
     if (T.aggro) {
       if (a.state === 'charge') {
         if (!p || d > Math.max(14, T.aggro * 1.8)) newWander(a);
+        else if (Math.hypot(a.x, a.z) < CAMP_R + 3) { const an = Math.atan2(a.x, a.z); a.state = 'retreat'; a.tx = Math.sin(an) * 30; a.tz = Math.cos(an) * 30; a.speed = T.walk * 2; a.timer = 5; }
         else { a.tx = p.x; a.tz = p.z; a.speed = T.run; if (d < T.reach) contact(a, p); }
-      } else if (a.state !== 'retreat' && p && d < T.aggro && now > a.calmUntil) { a.state = 'charge'; if (a.type !== 'boar') broadcast({ t: 'roar', id: a.id }); }
+      } else if (a.state !== 'retreat' && p && d < T.aggro && now > a.calmUntil) { a.state = 'charge'; if (a.type === 'bear' || a.type === 'giant') broadcast({ t: 'roar', id: a.id }); else if (a.type === 'wolf') { broadcast({ t: 'howl', id: a.id }); for (const w of animals) if (w.type === 'wolf' && w !== a && w.state !== 'dead' && w.state !== 'stun' && Math.hypot(w.x - a.x, w.z - a.z) < 45) { w.state = 'charge'; w.calmUntil = 0; } } }
       else if (a.type === 'boar' && p && d < T.fear && a.state !== 'flee' && a.state !== 'retreat') setFlee(a, p.x, p.z);
     } else if (p && d < T.fear && a.state !== 'flee') setFlee(a, p.x, p.z);
     if (a.state !== 'charge') { a.timer -= dt; if (a.timer <= 0) { if (a.state === 'retreat') a.calmUntil = now + 8000; newWander(a); } }
@@ -224,6 +230,7 @@ function startRound(p) {
   for (const q of players.values()) { q.score = 0; q.bag = {}; q.hp = 100; q.down = false; }
   initAnimals();
   broadcast({ t: 'start', by: p.name });
+  setTimeout(() => { if (phase === 'play') broadcast({ t: 'feed', msg: 'Um VEADO DOURADO foi visto na floresta! Vale 40 pontos!', c: '#ffd54a' }); }, 20000);
 }
 function endRound() {
   phase = 'end';
@@ -263,7 +270,7 @@ server.on('upgrade', (req, sock) => {
       p.x = +m.x || 0; p.y = +m.y || 0; p.z = +m.z || 0; p.yaw = +m.yaw || 0; p.pitch = +m.pitch || 0; p.up = !!m.up;
     } else if (m.t === 'shoot') {
       broadcast({ t: 'shot', by: p.id });
-      for (const a of animals) if (a.state !== 'dead' && a.state !== 'stun' && a.type !== 'bear' && a.type !== 'giant' && a.state !== 'charge' && a.state !== 'retreat' && a.state !== 'flee' && Math.hypot(a.x - p.x, a.z - p.z) < 35 && !p.up) setFlee(a, p.x, p.z);
+      for (const a of animals) if (a.state !== 'dead' && a.state !== 'stun' && a.type !== 'bear' && a.type !== 'giant' && a.type !== 'wolf' && a.state !== 'charge' && a.state !== 'retreat' && a.state !== 'flee' && Math.hypot(a.x - p.x, a.z - p.z) < 35 && !p.up) setFlee(a, p.x, p.z);
       if (Array.isArray(m.hits)) {
         let total = 0;
         for (const h of m.hits.slice(0, 8)) {
