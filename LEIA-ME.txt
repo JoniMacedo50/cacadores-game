@@ -60,3 +60,8 @@ NOITE DA FERA: nos últimos 3 minutos os bichos bravos atacam a fogueira do acam
 (a barra laranja no alto mostra a vida da fogueira). No último minuto aparece A FERA DA NOITE (barra roxa).
 Fera derrotada: +100 para cada um. Fogueira acesa no fim: +50 para cada um.
 QUADRICICLO (G ou botão QUADRICICLO): anda bem mais rápido, mas o barulho espanta os bichos mansos de mais longe.
+
+PARA EXPLORAR: 6 baús do tesouro (+30), 12 cogumelos brilhantes (+5 cada, +30 para todos se acharem os 12),
+a cabana do caçador (vida cheia e armadilhas novas), o círculo de pedra (entrem TODOS juntos: +50 para cada e o
+Veado Dourado aparece) e o Curupira, que muda de lugar a cada minuto (+40 para quem encontrar).
+Os bichos mansos vão beber água no lago, os veados andam em manada e o urso fica em pé antes de atacar.

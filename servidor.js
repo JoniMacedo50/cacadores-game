@@ -91,6 +91,42 @@ const TYPES = {
 };
 const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant', 'wolf', 'gold', 'fox', 'duck', 'fera'];
 let siege = 0, campHp = 100, bossDone = false;
+const CABIN = { x: -52, z: -40 }, CIRCLE = { x: 50, z: 46 };
+const ex = { chests: [], shrooms: [], circle: false, curu: { x: 0, z: 0, next: 0 } };
+function exPos(minR = 18, maxR = 84) {
+  for (let i = 0; i < 40; i++) {
+    const a = Math.random() * 6.283, r = minR + Math.random() * (maxR - minR), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - 22, z + 16) < 17 || Math.hypot(x - CABIN.x, z - CABIN.z) < 10 || Math.hypot(x - CIRCLE.x, z - CIRCLE.z) < 10) continue;
+    if (ex.chests.some(c => Math.hypot(c.x - x, c.z - z) < 18)) continue;
+    return { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 };
+  }
+  return { x: 30, z: 60 };
+}
+function resetExplore() {
+  ex.chests = []; for (let i = 0; i < 6; i++) ex.chests.push({ ...exPos(28, 86), open: false });
+  ex.shrooms = []; for (let i = 0; i < 12; i++) ex.shrooms.push({ ...exPos(14, 86), got: false });
+  ex.circle = false; Object.assign(ex.curu, exPos(30, 80), { next: Date.now() + 60000 });
+}
+resetExplore();
+function tickExplore(now) {
+  const play = phase === 'play', ps = [...players.values()].filter(p => p.joined && !p.down);
+  if (now > ex.curu.next) { Object.assign(ex.curu, exPos(30, 80), { next: now + 60000 }); }
+  let inCircle = 0;
+  for (const p of ps) {
+    ex.chests.forEach((c, i) => { if (!c.open && Math.hypot(p.x - c.x, p.z - c.z) < 3.6) { c.open = true; if (play) { p.score += 30; p.found++; } broadcast({ t: 'chest', i, name: p.name, c: p.color, by: p.id, pts: play ? 30 : 0 }); } });
+    ex.shrooms.forEach((s, i) => { if (!s.got && Math.hypot(p.x - s.x, p.z - s.z) < 2.6) { s.got = true; if (play) { p.score += 5; p.found++; } broadcast({ t: 'shroom', i, by: p.id, left: ex.shrooms.filter(q => !q.got).length });
+      if (play && ex.shrooms.every(q => q.got)) { for (const q of players.values()) if (q.joined) q.score += 30; broadcast({ t: 'feed', msg: 'TODOS os cogumelos brilhantes encontrados! +30 para cada caçador!', c: '#7dffea' }); broadcast({ t: 'allshrooms' }); } } });
+    if (Math.hypot(p.x - CABIN.x, p.z - CABIN.z) < 5.2 && now - (p.cabinAt || 0) > 30000) { p.cabinAt = now; p.hp = 100; p.trapsLeft = 2; p.conn.send({ t: 'cabin' }); }
+    if (Math.hypot(p.x - ex.curu.x, p.z - ex.curu.z) < 5) { if (play) { p.score += 40; p.found++; } broadcast({ t: 'curu', name: p.name, c: p.color, by: p.id, x: ex.curu.x, z: ex.curu.z, pts: play ? 40 : 0 }); Object.assign(ex.curu, exPos(30, 80), { next: now + 60000 }); }
+    if (Math.hypot(p.x - CIRCLE.x, p.z - CIRCLE.z) < 5) inCircle++;
+  }
+  const joinedN = [...players.values()].filter(p => p.joined).length;
+  if (!ex.circle && play && joinedN > 0 && inCircle >= Math.min(3, joinedN)) {
+    ex.circle = true; for (const q of players.values()) if (q.joined) q.score += 50;
+    const g = animals.find(a => a.type === 'gold' && a.state !== 'dead'); if (g) { g.x = CIRCLE.x + 14; g.z = CIRCLE.z - 8; g.tx = g.x; g.tz = g.z; g.state = 'idle'; g.speed = 0; g.timer = 6; }
+    broadcast({ t: 'circle' }); broadcast({ t: 'feed', msg: 'O CÍRCULO DE PEDRA despertou! +50 para cada um, e o Veado Dourado apareceu por perto!', c: '#7dffea' });
+  }
+}
 const POND = { x: 22, z: -16 }, CRATE_KINDS = ['heal', 'ammo', 'power', 'speed'];
 let crate = null, nextCrate = 0; const traps = [];
 const CAMP_R = 8;
@@ -143,6 +179,14 @@ function setFlee(a, fx, fz) {
   a.state = 'flee'; a.timer = rand(2.5, 4); a.speed = TYPES[a.type].run;
 }
 function newWander(a) {
+  const T0 = TYPES[a.type];
+  if (!T0.aggro && !T0.fly && Math.random() < .14) { // vai beber água no lago
+    const an = Math.random() * 6.283; a.tx = POND.x + Math.cos(an) * 10; a.tz = POND.z + Math.sin(an) * 10; a.state = 'walk'; a.speed = T0.walk * 1.2; a.timer = 30; return;
+  }
+  if (a.type === 'deer' && Math.random() < .6) { // manada: segue o líder
+    const lead = animals.find(d => d.type === 'deer' && d.state !== 'dead');
+    if (lead && lead !== a && Math.hypot(lead.x - a.x, lead.z - a.z) > 8) { a.tx = lead.x + rand(-5, 5); a.tz = lead.z + rand(-5, 5); a.state = 'walk'; a.speed = T0.walk * 1.4; a.timer = 12; return; }
+  }
   if (Math.random() < .4) { a.state = 'idle'; a.speed = 0; a.timer = rand(2, 5); return; }
   const ang = Math.random() * 6.283, d = rand(5, 15);
   a.tx = a.x + Math.sin(ang) * d; a.tz = a.z + Math.cos(ang) * d;
@@ -179,12 +223,12 @@ function tickCrate(now) {
   if (now > nextWeather) { nextWeather = now + rand(70000, 130000); weather = weather ? 0 : (Math.random() < .5 ? 1 : 0); }
   if (crate && now > crate.until) crate = null;
   if (!crate && now > nextCrate) {
-    let x = 0, z = 0; for (let i = 0; i < 20; i++) { const a = Math.random() * 6.283, r = rand(14, 70); x = Math.cos(a) * r; z = Math.sin(a) * r; if (Math.hypot(x - POND.x, z - POND.z) > 14) break; }
-    crate = { x, z, kind: CRATE_KINDS[Math.floor(Math.random() * CRATE_KINDS.length)], until: now + 38000, born: now }; nextCrate = now + 50000;
+    let x = 0, z = 0; for (let i = 0; i < 20; i++) { const a = Math.random() * 6.283, r = rand(14, 70); x = Math.cos(a) * r; z = Math.sin(a) * r; if (Math.hypot(x - POND.x, z - POND.z) > 16) break; }
+    crate = { x, z, kind: CRATE_KINDS[Math.floor(Math.random() * CRATE_KINDS.length)], until: now + 90000, born: now }; nextCrate = now + 110000;
     broadcast({ t: 'feed', msg: 'Uma CAIXA DE SUPRIMENTOS caiu de paraquedas! Veja o quadrado amarelo no radar.', c: '#ffd54a' }); broadcast({ t: 'crate' });
   }
-  if (crate && now - crate.born > 4000) for (const p of players.values()) {
-    if (!p.joined || p.down || Math.hypot(p.x - crate.x, p.z - crate.z) > 2.4) continue;
+  if (crate && now - crate.born > 3000) for (const p of players.values()) {
+    if (!p.joined || p.down || Math.hypot(p.x - crate.x, p.z - crate.z) > 4.5) continue;
     const k = crate.kind; crate = null;
     if (k === 'heal') { for (const q of players.values()) if (q.joined && !q.down) q.hp = 100; broadcast({ t: 'feed', msg: `${p.name} pegou a caixa: VIDA CHEIA para o time!`, c: p.color }); }
     else { if (k === 'power') p.powerUntil = now + 20000; broadcast({ t: 'feed', msg: `${p.name} pegou a caixa: ${k === 'power' ? 'DANO EM DOBRO' : k === 'ammo' ? 'MUNIÇÃO INFINITA' : 'SUPER VELOCIDADE'} por 20 segundos!`, c: p.color }); }
@@ -192,7 +236,7 @@ function tickCrate(now) {
   }
 }
 function tickPlayers(dt) {
-  const now = Date.now(); tickCrate(now);
+  const now = Date.now(); tickCrate(now); tickExplore(now);
   for (const p of players.values()) {
     if (!p.joined) continue;
     if (p.down) {
@@ -289,6 +333,7 @@ function startRound(p) {
   phase = 'play'; roundEnd = Date.now() + ROUND_MS; siege = 0; campHp = 100; bossDone = false;
   for (const q of players.values()) { q.score = 0; q.bag = {}; q.hp = 100; q.down = false; }
   initAnimals();
+  resetExplore(); for (const q of players.values()) q.found = 0;
   weather = Math.random() < .4 ? 1 : 0; crate = null; nextCrate = Date.now() + 22000; traps.length = 0;
   for (const q of players.values()) { q.trapsLeft = 2; q.shots = 0; q.hitShots = 0; q.revives = 0; q.kills = 0; q.giant = false; q.powerUntil = 0; }
   mission = null; newMission(); nextWeather = Date.now() + 100000;
@@ -302,7 +347,7 @@ function endRound() {
   const top = (f) => { let b = null; for (const p of ps) if (f(p) > 0 && (!b || f(p) > f(b))) b = p; return b; };
   const bestAcc = top(acc), bestKills = top(p => p.kills), bestRev = top(p => p.revives);
   const res = ps.sort((a, b) => b.score - a.score).map(p => {
-    const medals = [];
+    const medals = []; if (p === top(q => q.found)) medals.push('Explorador');
     if (p === bestKills) medals.push('Maior caçador'); if (p === bestAcc) medals.push(`Melhor pontaria (${Math.round(acc(p) * 100)}%)`);
     if (p === bestRev) medals.push('Anjo da guarda'); if (p.giant) medals.push('Caça-gigante'); if (mission && mission.done) medals.push('Missão cumprida');
     return { name: p.name, color: p.color, score: p.score, bag: p.bag, medals };
@@ -313,7 +358,7 @@ function endRound() {
 }
 function snapshot() {
   return {
-    t: 's', ph: phase, sg: siege && phase === 'play' ? [siege, Math.round(campHp), (() => { const b = animals.find(a => a.type === 'fera'); return b && b.state !== 'dead' ? Math.round(b.hp / TYPES.fera.hp * 100) : 0; })()] : null, rl: ROUND_MS / 1000, c: crate ? [r2(crate.x), r2(crate.z), CRATE_KINDS.indexOf(crate.kind)] : null, tr: traps.map(t => [r2(t.x), r2(t.z)]), w: phase === 'play' ? weather : 0, ms: mission && phase === 'play' ? [TYPE_LIST.indexOf(mission.type), mission.have, mission.need, mission.done ? 1 : 0] : null, tl: phase === 'play' ? Math.max(0, Math.ceil((roundEnd - Date.now()) / 1000)) : 0,
+    t: 's', ph: phase, ex: [ex.chests.map(c => [c.x, c.z, c.open ? 1 : 0]), ex.shrooms.map(s => [s.x, s.z, s.got ? 1 : 0]), ex.circle ? 1 : 0, [ex.curu.x, ex.curu.z]], sg: siege && phase === 'play' ? [siege, Math.round(campHp), (() => { const b = animals.find(a => a.type === 'fera'); return b && b.state !== 'dead' ? Math.round(b.hp / TYPES.fera.hp * 100) : 0; })()] : null, rl: ROUND_MS / 1000, c: crate ? [r2(crate.x), r2(crate.z), CRATE_KINDS.indexOf(crate.kind)] : null, tr: traps.map(t => [r2(t.x), r2(t.z)]), w: phase === 'play' ? weather : 0, ms: mission && phase === 'play' ? [TYPE_LIST.indexOf(mission.type), mission.have, mission.need, mission.done ? 1 : 0] : null, tl: phase === 'play' ? Math.max(0, Math.ceil((roundEnd - Date.now()) / 1000)) : 0,
     a: animals.map(a => [a.id, TYPE_LIST.indexOf(a.type), r2(a.x), r2(a.z), r2(a.rot), a.state === 'dead' ? 0 : a.state === 'idle' ? 1 : a.state === 'walk' || a.state === 'lure' ? 2 : a.state === 'stun' ? 4 : 3]),
     p: [...players.values()].filter(p => p.joined).map(p => [p.id, p.name, p.color, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), p.score, p.cls, p.up ? 1 : 0, Math.round(p.hp), p.down ? 1 : 0, p.quad ? 1 : 0])
   };
@@ -326,7 +371,7 @@ server.on('upgrade', (req, sock) => {
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
   sock.setNoDelay(true);
   const conn = new Conn(sock);
-  const p = { id: nextId++, conn, joined: false, name: '', color: '#fff', cls: 'papai', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, score: 0, bag: {}, up: false, hp: 100, down: false, downT: 0, lastHit: 0, trapsLeft: 2, shots: 0, hitShots: 0, revives: 0, kills: 0, giant: false, powerUntil: 0, pingAt: 0 };
+  const p = { id: nextId++, conn, joined: false, name: '', color: '#fff', cls: 'papai', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, score: 0, bag: {}, up: false, hp: 100, down: false, downT: 0, lastHit: 0, trapsLeft: 2, shots: 0, hitShots: 0, revives: 0, kills: 0, giant: false, powerUntil: 0, pingAt: 0, found: 0 };
   players.set(p.id, p);
   conn.onclose = () => { players.delete(p.id); if (p.joined) broadcast({ t: 'feed', msg: `${p.name} saiu da floresta.`, c: '#ccc' }); };
   conn.onmsg = m => {
