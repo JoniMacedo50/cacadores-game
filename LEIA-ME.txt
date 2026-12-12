@@ -1,0 +1,38 @@
+CAÇADORES DA FLORESTA
+=====================
+
+COMO LIGAR (no computador)
+1. Abra o Terminal nesta pasta e rode:   node servidor.js
+   (ou dê dois cliques em "Iniciar Jogo.command"; se o Mac bloquear,
+    clique com o botão direito > Abrir)
+2. Se o Mac perguntar se o "node" pode aceitar conexões, clique em Permitir.
+3. A janela mostra um endereço parecido com  http://192.168.0.10:3000
+
+COMO ENTRAR (tablets e celulares, no MESMO Wi-Fi)
+1. Abra o Chrome e digite o endereço que apareceu na janela.
+2. Escolha o caçador e toque em ENTRAR NA FLORESTA.
+3. Quando todos estiverem dentro, toque em COMEÇAR CAÇADA (3 minutos).
+
+CAÇADORES
+- Papai: pistola + Força Bruta (atordoa os bichos em volta; o urso não derruba ele)
+- Benício: escopeta + Escalar árvores, pedras e torres (lá de cima os bichos não veem ele)
+- Benjamin: metralhadora + Soco (atordoa o bicho de perto)
+
+PONTOS: coelho 5 · veado 10 · javali 15 · urso 30 · URSO GIGANTE 50 para cada um que ajudou
+
+PERIGO: javalis e ursos atacam e tiram vida. Quem desmaiar é levantado por um amigo que
+chegar perto (ou volta sozinho ao acampamento depois de alguns segundos).
+O URSO GIGANTE (triângulo vermelho no radar) tem muita vida: todos podem ferir ele,
+e quando Papai (Força Bruta) ou Benjamin (Soco) atordoam, o dano é em DOBRO.
+
+ESCALADA DO BENÍCIO: árvores, pedras grandes e torres de caça (quadradinhos brancos no radar).
+
+JOGAR DE CASAS DIFERENTES: veja as opções que o Claude explicou no chat (Tailscale Funnel ou Render).
+
+CONTROLES
+- Tablet: dedo esquerdo anda, dedo direito olha, botão vermelho atira.
+- Computador: W A S D, mouse, clique atira, E habilidade, R recarrega,
+  Espaço pula, Shift corre, Enter começa a caçada.
+
+Na primeira vez o computador precisa de internet para baixar os gráficos 3D.
+Depois disso funciona sem internet. Para desligar: feche a janela do Terminal.

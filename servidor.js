@@ -1,0 +1,312 @@
+'use strict';
+// Caçadores da Floresta — servidor do jogo (sem dependências, só Node.js)
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), os = require('os');
+const PORT = Number(process.env.PORT) || 3000;
+const PUB = path.join(__dirname, 'public');
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const LIB = path.join(PUB, 'lib', 'three.module.js');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
+
+async function ensureThree() {
+  if (fs.existsSync(LIB)) return;
+  try {
+    const r = await fetch(THREE_URL, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(r.status);
+    const t = await r.text();
+    fs.mkdirSync(path.dirname(LIB), { recursive: true });
+    fs.writeFileSync(LIB, t);
+    console.log('  Gráficos 3D baixados e guardados (agora funciona até sem internet).');
+  } catch (e) {
+    console.log('  Não consegui baixar os gráficos 3D agora; os tablets vão baixar direto da internet.');
+  }
+}
+
+const server = http.createServer((req, res) => {
+  let u = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (u === '/') u = '/index.html';
+  if (u === '/lib/three.module.js' && !fs.existsSync(LIB)) { res.writeHead(302, { Location: THREE_URL }); return res.end(); }
+  const f = path.normalize(path.join(PUB, u));
+  if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+  fs.readFile(f, (e, d) => {
+    if (e) { res.writeHead(404); return res.end('Não encontrado'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(d);
+  });
+});
+
+// ---------- WebSocket mínimo ----------
+class Conn {
+  constructor(sock) {
+    this.sock = sock; this.buf = Buffer.alloc(0); this.alive = true;
+    sock.on('data', d => { this.buf = Buffer.concat([this.buf, d]); this.parse(); });
+    sock.on('close', () => this.close()); sock.on('error', () => this.close());
+  }
+  parse() {
+    while (this.buf.length >= 2) {
+      const b0 = this.buf[0], b1 = this.buf[1], op = b0 & 15, masked = b1 & 128;
+      let len = b1 & 127, off = 2;
+      if (len === 126) { if (this.buf.length < 4) return; len = this.buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (this.buf.length < 10) return; len = Number(this.buf.readBigUInt64BE(2)); off = 10; }
+      if (len > 1e6) { this.close(); return; }
+      let mask = null;
+      if (masked) { if (this.buf.length < off + 4) return; mask = this.buf.subarray(off, off + 4); off += 4; }
+      if (this.buf.length < off + len) return;
+      const p = Buffer.from(this.buf.subarray(off, off + len));
+      if (mask) for (let i = 0; i < p.length; i++) p[i] ^= mask[i & 3];
+      this.buf = this.buf.subarray(off + len);
+      if (op === 8) { this.close(); return; }
+      if (op === 9) { this.frame(p, 10); continue; }
+      if (op === 1 && this.onmsg) { let m; try { m = JSON.parse(p.toString()); } catch (e) { continue; } try { this.onmsg(m); } catch (e) { console.error(e); } }
+    }
+  }
+  frame(p, op = 1) {
+    if (!this.alive) return;
+    const len = p.length; let h;
+    if (len < 126) h = Buffer.from([128 | op, len]);
+    else if (len < 65536) { h = Buffer.alloc(4); h[0] = 128 | op; h[1] = 126; h.writeUInt16BE(len, 2); }
+    else { h = Buffer.alloc(10); h[0] = 128 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(len), 2); }
+    try { this.sock.write(Buffer.concat([h, p])); } catch (e) { }
+  }
+  send(o) { this.frame(Buffer.from(JSON.stringify(o))); }
+  close() { if (!this.alive) return; this.alive = false; try { this.sock.destroy(); } catch (e) { } if (this.onclose) this.onclose(); }
+}
+
+// ---------- jogo ----------
+const CLS = {
+  papai: { name: 'Papai', color: '#e53935' },
+  benicio: { name: 'Benício', color: '#1e88e5' },
+  benjamin: { name: 'Benjamin', color: '#fbc02d' }
+};
+const TYPES = {
+  rabbit: { hp: 1, pts: 5, walk: 1.6, run: 7, fear: 9, count: 9 },
+  deer: { hp: 3, pts: 10, walk: 1.6, run: 9, fear: 18, count: 7 },
+  boar: { hp: 4, pts: 15, walk: 1.4, run: 7.5, fear: 13, aggro: 7, dmg: 20, reach: 1.5, count: 5 },
+  bear: { hp: 8, pts: 30, walk: 1.2, run: 6.6, fear: 0, aggro: 16, dmg: 30, reach: 1.9, count: 2 },
+  giant: { hp: 45, pts: 50, walk: 1.2, run: 6.1, fear: 0, aggro: 22, dmg: 45, reach: 3.3, count: 1 }
+};
+const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant'];
+const WORLD_R = 88, ROUND_MS = 180000;
+const players = new Map(), animals = [];
+let phase = 'lobby', roundEnd = 0, nextId = 1;
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const r2 = v => Math.round(v * 100) / 100;
+function broadcast(o) { const b = Buffer.from(JSON.stringify(o)); for (const p of players.values()) p.conn.frame(b); }
+function spawnPos() {
+  for (let i = 0; i < 30; i++) {
+    const a = Math.random() * Math.PI * 2, r = rand(24, WORLD_R - 4), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    let ok = true;
+    for (const p of players.values()) if (p.joined && Math.hypot(p.x - x, p.z - z) < 25) ok = false;
+    if (ok) return { x, z };
+  }
+  const a = Math.random() * Math.PI * 2; return { x: Math.cos(a) * 70, z: Math.sin(a) * 70 };
+}
+function resetAnimal(a) {
+  const s = spawnPos();
+  Object.assign(a, { x: s.x, z: s.z, rot: Math.random() * 6.28, hp: TYPES[a.type].hp, state: 'idle', timer: rand(1, 4), tx: s.x, tz: s.z, speed: 0, deadAt: 0, calmUntil: 0, helpers: new Set() });
+}
+function initAnimals() {
+  animals.length = 0; let id = 0;
+  for (const t of TYPE_LIST) for (let i = 0; i < TYPES[t].count; i++) { const a = { id: id++, type: t }; resetAnimal(a); animals.push(a); }
+}
+initAnimals();
+
+function nearestPlayer(a) {
+  let best = null, bd = 1e9;
+  for (const p of players.values()) {
+    if (!p.joined || p.up || p.down) continue; // quem está no alto da árvore fica invisível para os bichos
+    const d = Math.hypot(p.x - a.x, p.z - a.z);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return [best, bd];
+}
+function setFlee(a, fx, fz) {
+  const ang = Math.atan2(a.x - fx, a.z - fz) + rand(-.5, .5);
+  a.tx = a.x + Math.sin(ang) * 30; a.tz = a.z + Math.cos(ang) * 30;
+  a.state = 'flee'; a.timer = rand(2.5, 4); a.speed = TYPES[a.type].run;
+}
+function newWander(a) {
+  if (Math.random() < .4) { a.state = 'idle'; a.speed = 0; a.timer = rand(2, 5); return; }
+  const ang = Math.random() * 6.283, d = rand(5, 15);
+  a.tx = a.x + Math.sin(ang) * d; a.tz = a.z + Math.cos(ang) * d;
+  a.state = 'walk'; a.speed = TYPES[a.type].walk; a.timer = rand(4, 9);
+}
+function turn(a, b, max) {
+  let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  return Math.abs(d) <= max ? b : a + Math.sign(d) * max;
+}
+function contact(a, p) {
+  const T = TYPES[a.type], ang = Math.atan2(a.x - p.x, a.z - p.z), big = a.type !== 'boar', nm = a.type === 'giant' ? 'O Urso Gigante' : a.type === 'bear' ? 'O urso' : 'O javali';
+  let dmg = T.dmg;
+  if (p.cls === 'papai') {
+    dmg = Math.round(dmg * .4);
+    if (big) {
+      a.x += Math.sin(ang) * 4; a.z += Math.cos(ang) * 4;
+      a.state = 'stun'; a.timer = a.type === 'giant' ? 2.5 : 3; a.speed = 0; a.calmUntil = Date.now() + 6000;
+      p.conn.send({ t: 'shove' });
+      broadcast({ t: 'feed', msg: `${p.name} segurou ${nm.toLowerCase()} na FORÇA BRUTA!`, c: p.color });
+      broadcast({ t: 'hurt', id: a.id, by: p.id });
+    }
+  }
+  if (a.state !== 'stun') { a.state = 'retreat'; a.tx = a.x + Math.sin(ang) * 22; a.tz = a.z + Math.cos(ang) * 22; a.speed = T.walk * 2.2; a.timer = a.type === 'giant' ? 3 : 5; }
+  p.hp -= dmg; p.lastHit = Date.now();
+  p.conn.send({ t: 'hit', dmg, x: a.x, z: a.z });
+  if (p.hp <= 0) {
+    p.hp = 0; p.down = true; p.downT = 8;
+    p.conn.send({ t: 'down' });
+    broadcast({ t: 'feed', msg: `${nm} derrubou ${p.name}! Alguém ajuda!`, c: '#ff8a65' });
+  } else broadcast({ t: 'feed', msg: `${nm} atacou ${p.name}!`, c: '#ff8a65' });
+}
+function tickPlayers(dt) {
+  const now = Date.now();
+  for (const p of players.values()) {
+    if (!p.joined) continue;
+    if (p.down) {
+      let mate = false;
+      for (const q of players.values()) if (q !== p && q.joined && !q.down && Math.hypot(q.x - p.x, q.z - p.z) < 3.5) mate = true;
+      p.downT -= dt * (mate ? 5 : 1);
+      if (p.downT <= 0) { p.down = false; p.hp = mate ? 60 : 100; p.lastHit = now; p.conn.send({ t: 'up', camp: !mate }); if (!mate) { p.x = 0; p.z = 0; } }
+    } else if (p.hp < 100 && now - p.lastHit > 6000) p.hp = Math.min(100, p.hp + 4 * dt);
+  }
+}
+function tick(dt) {
+  const now = Date.now();
+  for (const a of animals) {
+    const T = TYPES[a.type];
+    if (a.state === 'dead') { if (now - a.deadAt > 7000) resetAnimal(a); continue; }
+    if (a.state === 'stun') { a.timer -= dt; if (a.timer <= 0) newWander(a); continue; }
+    const [p, d] = nearestPlayer(a);
+    if (T.aggro) {
+      if (a.state === 'charge') {
+        if (!p || d > Math.max(14, T.aggro * 1.8)) newWander(a);
+        else { a.tx = p.x; a.tz = p.z; a.speed = T.run; if (d < T.reach) contact(a, p); }
+      } else if (a.state !== 'retreat' && p && d < T.aggro && now > a.calmUntil) { a.state = 'charge'; if (a.type !== 'boar') broadcast({ t: 'roar', id: a.id }); }
+      else if (a.type === 'boar' && p && d < T.fear && a.state !== 'flee' && a.state !== 'retreat') setFlee(a, p.x, p.z);
+    } else if (p && d < T.fear && a.state !== 'flee') setFlee(a, p.x, p.z);
+    if (a.state !== 'charge') { a.timer -= dt; if (a.timer <= 0) { if (a.state === 'retreat') a.calmUntil = now + 8000; newWander(a); } }
+    if (a.speed > 0) {
+      const dx = a.tx - a.x, dz = a.tz - a.z, dd = Math.hypot(dx, dz);
+      if (dd < .5) { if (a.state === 'walk') { a.state = 'idle'; a.speed = 0; a.timer = rand(2, 5); } }
+      else {
+        a.rot = turn(a.rot, Math.atan2(dx, dz), dt * (a.state === 'walk' ? 2.5 : 7));
+        a.x += Math.sin(a.rot) * a.speed * dt; a.z += Math.cos(a.rot) * a.speed * dt;
+      }
+    }
+    const r = Math.hypot(a.x, a.z);
+    if (r > WORLD_R) { a.x *= WORLD_R / r; a.z *= WORLD_R / r; if (a.state !== 'charge') { a.tx = a.x * .4; a.tz = a.z * .4; } }
+  }
+  tickPlayers(dt);
+  if (phase === 'play' && now >= roundEnd) endRound();
+}
+function damage(a, p, dmg, stun) {
+  if (!a || a.state === 'dead') return;
+  const T = TYPES[a.type], giant = a.type === 'giant';
+  if (giant) {
+    if (stun && a.state !== 'stun') { a.state = 'stun'; a.timer = stun + 1.5; a.speed = 0; broadcast({ t: 'feed', msg: `${p.name} atordoou o Urso Gigante! Dano em DOBRO, atirem!`, c: p.color }); }
+    if (a.state === 'stun') dmg *= 2;
+  }
+  a.hp -= dmg; a.helpers.add(p.id);
+  if (a.hp <= 0) {
+    a.state = 'dead'; a.speed = 0; a.deadAt = Date.now();
+    const counted = phase === 'play', pts = counted ? T.pts : 0, team = giant ? [...a.helpers] : [p.id];
+    if (counted) for (const id of team) { const q = players.get(id); if (q) { q.score += pts; q.bag[a.type] = (q.bag[a.type] || 0) + 1; } }
+    broadcast({ t: 'kill', id: a.id, by: p.id, team, name: giant && team.length > 1 ? 'O time' : p.name, c: p.color, type: a.type, pts });
+  } else {
+    broadcast({ t: 'hurt', id: a.id, by: p.id });
+    if (giant) { if (stun) a.timer = Math.max(a.timer, stun); }
+    else if (stun) { a.state = 'stun'; a.timer = stun; a.speed = 0; }
+    else if (T.aggro) { if (!p.up && !p.down && a.state !== 'stun') { a.state = 'charge'; a.calmUntil = 0; } }
+    else if (a.state !== 'stun') setFlee(a, p.x, p.z);
+  }
+}
+function startRound(p) {
+  phase = 'play'; roundEnd = Date.now() + ROUND_MS;
+  for (const q of players.values()) { q.score = 0; q.bag = {}; q.hp = 100; q.down = false; }
+  initAnimals();
+  broadcast({ t: 'start', by: p.name });
+}
+function endRound() {
+  phase = 'end';
+  const res = [...players.values()].filter(p => p.joined).sort((a, b) => b.score - a.score).map(p => ({ name: p.name, color: p.color, score: p.score, bag: p.bag }));
+  broadcast({ t: 'end', res });
+}
+function snapshot() {
+  return {
+    t: 's', ph: phase, tl: phase === 'play' ? Math.max(0, Math.ceil((roundEnd - Date.now()) / 1000)) : 0,
+    a: animals.map(a => [a.id, TYPE_LIST.indexOf(a.type), r2(a.x), r2(a.z), r2(a.rot), a.state === 'dead' ? 0 : a.state === 'idle' ? 1 : a.state === 'walk' ? 2 : a.state === 'stun' ? 4 : 3]),
+    p: [...players.values()].filter(p => p.joined).map(p => [p.id, p.name, p.color, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), p.score, p.cls, p.up ? 1 : 0, Math.round(p.hp), p.down ? 1 : 0])
+  };
+}
+
+server.on('upgrade', (req, sock) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key || String(req.headers.upgrade).toLowerCase() !== 'websocket') { sock.destroy(); return; }
+  const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
+  sock.setNoDelay(true);
+  const conn = new Conn(sock);
+  const p = { id: nextId++, conn, joined: false, name: '', color: '#fff', cls: 'papai', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, score: 0, bag: {}, up: false, hp: 100, down: false, downT: 0, lastHit: 0 };
+  players.set(p.id, p);
+  conn.onclose = () => { players.delete(p.id); if (p.joined) broadcast({ t: 'feed', msg: `${p.name} saiu da floresta.`, c: '#ccc' }); };
+  conn.onmsg = m => {
+    if (m.t === 'join') {
+      const c = CLS[m.cls] ? m.cls : 'papai';
+      p.cls = c; p.name = CLS[c].name; p.color = CLS[c].color; p.joined = true;
+      conn.send({ t: 'welcome', id: p.id, ph: phase });
+      broadcast({ t: 'feed', msg: `${p.name} entrou na floresta!`, c: p.color });
+      return;
+    }
+    if (!p.joined) return;
+    const near = (a, lim) => a && Math.hypot(a.x - p.x, a.z - p.z) < lim;
+    if (p.down) return;
+    if (m.t === 'pos') {
+      p.x = +m.x || 0; p.y = +m.y || 0; p.z = +m.z || 0; p.yaw = +m.yaw || 0; p.pitch = +m.pitch || 0; p.up = !!m.up;
+    } else if (m.t === 'shoot') {
+      broadcast({ t: 'shot', by: p.id });
+      for (const a of animals) if (a.state !== 'dead' && a.state !== 'stun' && a.type !== 'bear' && a.type !== 'giant' && a.state !== 'charge' && a.state !== 'retreat' && a.state !== 'flee' && Math.hypot(a.x - p.x, a.z - p.z) < 35 && !p.up) setFlee(a, p.x, p.z);
+      if (Array.isArray(m.hits)) {
+        let total = 0;
+        for (const h of m.hits.slice(0, 8)) {
+          if (!Array.isArray(h)) continue;
+          const a = animals[h[0] | 0], dmg = Math.max(0, Math.min(4, h[1] | 0));
+          if (total + dmg > 8) break; total += dmg;
+          if (dmg && near(a, 160)) damage(a, p, dmg, 0);
+        }
+      }
+    } else if (m.t === 'slam' && p.cls === 'papai') {
+      broadcast({ t: 'slam', by: p.id });
+      for (const a of animals) if (a.state !== 'dead' && near(a, 9)) damage(a, p, 1, 3.5);
+    } else if (m.t === 'punch' && p.cls === 'benjamin') {
+      broadcast({ t: 'punch', by: p.id });
+      const a = animals[m.id | 0];
+      if (Number.isInteger(m.id) && near(a, 4.5)) damage(a, p, 3, 2);
+    } else if (m.t === 'start') {
+      if (phase !== 'play') startRound(p);
+    }
+  };
+});
+
+setInterval(() => {
+  tick(.05);
+  const b = Buffer.from(JSON.stringify(snapshot()));
+  for (const p of players.values()) p.conn.frame(b);
+}, 50);
+
+function lanIPs() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) for (const n of list || []) if (n.family === 'IPv4' && !n.internal) out.push(n.address);
+  return out;
+}
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') console.log(`\n  A porta ${PORT} já está em uso. O jogo já está aberto em outra janela?\n`);
+  else console.log(e);
+});
+ensureThree().then(() => server.listen(PORT, '0.0.0.0', () => {
+  console.log('\n  ==============================================');
+  console.log('     CAÇADORES DA FLORESTA — servidor ligado!');
+  console.log('  ==============================================\n');
+  console.log('  Nos tablets e celulares (mesmo Wi-Fi), abra no navegador:\n');
+  for (const ip of lanIPs()) console.log(`      http://${ip}:${PORT}`);
+  console.log(`\n  Neste computador: http://localhost:${PORT}`);
+  console.log('\n  Deixe esta janela aberta enquanto jogam. Para desligar: feche a janela ou aperte Ctrl+C.\n');
+}));
