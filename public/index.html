@@ -8,6 +8,7 @@
 *{box-sizing:border-box;touch-action:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#1c2b1a;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+body:not(.touch) #gl{filter:saturate(1.12) contrast(1.06)}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:16px;z-index:30}
 #lobby{display:flex;background:linear-gradient(180deg,rgba(10,25,12,.55),rgba(10,25,12,.8))}
 h1{font-size:clamp(30px,6vw,64px);margin:0 0 4px;letter-spacing:1px;text-shadow:0 4px 0 #1d3b16,0 8px 24px rgba(0,0,0,.6);color:#ffe9a8}
@@ -203,7 +204,11 @@ const texRock=canvasTex(256,(x,s)=>{
  for(let i=0;i<500;i++){x.fillStyle=`hsla(${t2(70,110)},35%,${t2(22,38)}%,.35)`;x.beginPath();x.arc(t2(0,s),t2(0,s),t2(2,10),0,7);x.fill();}
 },{repeat:[2,2]});
 
-// ---------- céu ----------
+// ---------- texturas fotográficas (Poly Haven, CC0) ----------
+const texPineBark=new THREE.CanvasTexture(texBark.image);texPineBark.colorSpace=THREE.SRGBColorSpace;texPineBark.wrapS=texPineBark.wrapT=THREE.RepeatWrapping;texPineBark.repeat.set(2,4);texPineBark.anisotropy=touch?2:8;
+const photoHooks=[];
+function photo(tex,file,rep,bright,hook){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),S=touch?512:1024;c.width=c.height=S;const x=c.getContext('2d');x.filter=`brightness(${bright}) saturate(1.08)`;x.drawImage(im,0,0,S,S);tex.image=c;tex.repeat.set(rep[0],rep[1]);tex.needsUpdate=true;hook&&hook();};im.src='tex/'+file;}
+
 const sunDir=new Vector3(-.5,.5,-.7).normalize();
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
  uniforms:{sun:{value:sunDir},time:uTime,hor:{value:FOGC},top:{value:new Color(.2,.42,.78)},cover:{value:0},glow:{value:new Color(1,.8,.55)},cloudC:{value:new Color(1,.98,.95)}},
@@ -225,6 +230,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
   #include <colorspace_fragment>
  }`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(600,32,18),skyMat);scene.add(sky);
+photo(texBark,'bark.jpg',[2,5],1.9);photo(texPineBark,'pine.jpg',[2,6],2.1);photo(texRock,'rock.jpg',[1.5,1.5],1.5);photo(texGround,'ground.jpg',[70,70],1,()=>photoHooks.forEach(f=>f()));
 {const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,skyMat));scene.environment=pm.fromScene(es,0,1,1000).texture;pm.dispose();}
 const hemi=new THREE.HemisphereLight(0xc4d8f0,0x5d6b40,2.5);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2b8,3.1);scene.add(sun,sun.target);
@@ -274,7 +280,7 @@ let water;
  const p=g.attributes.position,col=new Float32Array(p.count*3),c=new Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,H(x,z));groundColor(x,z,c);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:texGround}));m.receiveShadow=true;scene.add(m);
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:texGround}));m.receiveShadow=true;scene.add(m);photoHooks.push(()=>{m.material.color.setRGB(1.75,1.6,2.1);});
  const wn=canvasTex(256,(x,s)=>{x.fillStyle='#8080ff';x.fillRect(0,0,s,s);for(let i=0;i<500;i++){x.fillStyle=`rgba(${t2(95,160)|0},${t2(95,160)|0},255,.5)`;x.beginPath();x.ellipse(t2(0,s),t2(0,s),t2(8,26),t2(2,6),t2(0,3),0,7);x.fill();}},{repeat:[5,5]});wn.colorSpace=THREE.NoColorSpace;
  water=new THREE.Mesh(new THREE.CircleGeometry(POND.r+3.8,40),new THREE.MeshStandardMaterial({color:'#2c4a4a',roughness:.06,metalness:.75,normalMap:wn,normalScale:new THREE.Vector2(.35,.35),transparent:true,opacity:.92}));
  water.rotation.x=-Math.PI/2;water.position.set(POND.x,H(POND.x,POND.z)+1.25,POND.z);scene.add(water);
@@ -337,7 +343,7 @@ function addSolid(x,z,r){const o={x,z,r},k=gk(x,z);solids.push(o);(grid.get(k)||
  const barkM=new THREE.MeshLambertMaterial({map:texBark});
  const pineM=new THREE.MeshLambertMaterial({map:texPine,alphaTest:.5,side:THREE.DoubleSide});
  const leafM=new THREE.MeshLambertMaterial({map:texLeaf,alphaTest:.5,side:THREE.DoubleSide});
- inst(trunkG,barkM,pineTr,true);inst(pineG,wind(pineM,.018),pines,true);
+ inst(trunkG,new THREE.MeshLambertMaterial({map:texPineBark}),pineTr,true);inst(pineG,wind(pineM,.018),pines,true);
  inst(oakTrunkG,barkM,oakTr,true);inst(oakCrownG,leafM,oaks,true);
  // pedras
  const rockG=new THREE.IcosahedronGeometry(1,3);
@@ -857,10 +863,16 @@ function feed(msg,c){const d=document.createElement('div');d.textContent=msg;d.s
 function big(msg,c){const b=$('big');b.textContent=msg;b.style.color=c||'#fff';b.classList.remove('go');void b.offsetWidth;b.classList.add('go');}
 function distVol(x,z,max){return clamp(1-Math.hypot(x-me.x,z-me.z)/max,0,1);}
 let lastScore=0;
+const BUILD='__BUILD__';let reloading=false;
 function onMsg(m){
+ if(m.v&&BUILD.length===10&&m.v!==BUILD&&!reloading){reloading=true;big('Atualizando o jogo...','#fff');setTimeout(()=>location.reload(),900);return;}
+ try{onMsg2(m);}catch(e){console.error(e);}
+}
+function onMsg2(m){
  if(m.t==='s'){
   phase=m.ph;
   for(const[id,ti,x,z,rot,st]of m.a){
+   if(!TYPES[ti])continue;
    let a=animals[id];if(!a)a=animals[id]=makeAnimal(TYPES[ti],id);
    a.tx=x;a.tz=z;a.trot=rot;
    if(!a.init||(a.st===0&&st!==0)){a.x=x;a.z=z;a.rot=rot;a.init=true;a.deadT=0;a.g.rotation.set(0,rot,0);a.g.scale.setScalar(1);}

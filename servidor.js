@@ -5,8 +5,28 @@ const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const LIB = path.join(PUB, 'lib', 'three.module.js');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.ico': 'image/x-icon' };
 
+// Texturas fotográficas do Poly Haven (CC0). Baixadas uma vez e guardadas em public/tex.
+const PH = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/';
+const TEXTURES = [
+  ['ground.jpg', PH + 'forrest_ground_01/forrest_ground_01_diff_1k.jpg'],
+  ['bark.jpg', PH + 'bark_brown_02/bark_brown_02_diff_1k.jpg'],
+  ['pine.jpg', PH + 'pine_bark/pine_bark_diff_1k.jpg'],
+  ['rock.jpg', PH + 'mossy_rock/mossy_rock_diff_1k.jpg'],
+  ['leaves.jpg', PH + 'forest_leaves_02/forest_leaves_02_diff_1k.jpg']
+];
+async function ensureTextures() {
+  const dir = path.join(PUB, 'tex'); fs.mkdirSync(dir, { recursive: true });
+  for (const [name, url] of TEXTURES) {
+    const f = path.join(dir, name); if (fs.existsSync(f) && fs.statSync(f).size > 20000) continue;
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(r.status);
+      const b = Buffer.from(await r.arrayBuffer()); if (b.length < 20000 || b[0] !== 0xff || b[1] !== 0xd8) throw new Error('arquivo inesperado');
+      fs.writeFileSync(f, b); console.log(`  Textura ${name} baixada (${Math.round(b.length / 1024)} KB).`);
+    } catch (e) { console.log(`  Não consegui baixar a textura ${name} (${e.message}); o jogo usa a versão desenhada.`); }
+  }
+}
 async function ensureThree() {
   if (fs.existsSync(LIB)) return;
   try {
@@ -21,6 +41,8 @@ async function ensureThree() {
   }
 }
 
+let BUILD = 'dev';
+try { BUILD = crypto.createHash('md5').update(fs.readFileSync(path.join(PUB, 'index.html'))).update(fs.readFileSync(__filename)).digest('hex').slice(0, 10); } catch (e) { }
 const server = http.createServer((req, res) => {
   let u = decodeURIComponent((req.url || '/').split('?')[0]);
   if (u === '/') u = '/index.html';
@@ -29,7 +51,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.readFile(f, (e, d) => {
     if (e) { res.writeHead(404); return res.end('Não encontrado'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    if (u === '/index.html') d = Buffer.from(d.toString('utf8').replace('__BUILD__', BUILD));
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /^\/(tex|lib)\//.test(u) ? 'public, max-age=604800' : 'no-cache' });
     res.end(d);
   });
 });
@@ -358,7 +381,7 @@ function endRound() {
 }
 function snapshot() {
   return {
-    t: 's', ph: phase, ex: [ex.chests.map(c => [c.x, c.z, c.open ? 1 : 0]), ex.shrooms.map(s => [s.x, s.z, s.got ? 1 : 0]), ex.circle ? 1 : 0, [ex.curu.x, ex.curu.z]], sg: siege && phase === 'play' ? [siege, Math.round(campHp), (() => { const b = animals.find(a => a.type === 'fera'); return b && b.state !== 'dead' ? Math.round(b.hp / TYPES.fera.hp * 100) : 0; })()] : null, rl: ROUND_MS / 1000, c: crate ? [r2(crate.x), r2(crate.z), CRATE_KINDS.indexOf(crate.kind)] : null, tr: traps.map(t => [r2(t.x), r2(t.z)]), w: phase === 'play' ? weather : 0, ms: mission && phase === 'play' ? [TYPE_LIST.indexOf(mission.type), mission.have, mission.need, mission.done ? 1 : 0] : null, tl: phase === 'play' ? Math.max(0, Math.ceil((roundEnd - Date.now()) / 1000)) : 0,
+    t: 's', v: BUILD, ph: phase, ex: [ex.chests.map(c => [c.x, c.z, c.open ? 1 : 0]), ex.shrooms.map(s => [s.x, s.z, s.got ? 1 : 0]), ex.circle ? 1 : 0, [ex.curu.x, ex.curu.z]], sg: siege && phase === 'play' ? [siege, Math.round(campHp), (() => { const b = animals.find(a => a.type === 'fera'); return b && b.state !== 'dead' ? Math.round(b.hp / TYPES.fera.hp * 100) : 0; })()] : null, rl: ROUND_MS / 1000, c: crate ? [r2(crate.x), r2(crate.z), CRATE_KINDS.indexOf(crate.kind)] : null, tr: traps.map(t => [r2(t.x), r2(t.z)]), w: phase === 'play' ? weather : 0, ms: mission && phase === 'play' ? [TYPE_LIST.indexOf(mission.type), mission.have, mission.need, mission.done ? 1 : 0] : null, tl: phase === 'play' ? Math.max(0, Math.ceil((roundEnd - Date.now()) / 1000)) : 0,
     a: animals.map(a => [a.id, TYPE_LIST.indexOf(a.type), r2(a.x), r2(a.z), r2(a.rot), a.state === 'dead' ? 0 : a.state === 'idle' ? 1 : a.state === 'walk' || a.state === 'lure' ? 2 : a.state === 'stun' ? 4 : 3]),
     p: [...players.values()].filter(p => p.joined).map(p => [p.id, p.name, p.color, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), p.score, p.cls, p.up ? 1 : 0, Math.round(p.hp), p.down ? 1 : 0, p.quad ? 1 : 0])
   };
@@ -378,7 +401,7 @@ server.on('upgrade', (req, sock) => {
     if (m.t === 'join') {
       const c = CLS[m.cls] ? m.cls : 'papai';
       p.cls = c; p.name = CLS[c].name; p.color = CLS[c].color; p.joined = true;
-      conn.send({ t: 'welcome', id: p.id, ph: phase });
+      conn.send({ t: 'welcome', id: p.id, ph: phase, v: BUILD });
       broadcast({ t: 'feed', msg: `${p.name} entrou na floresta!`, c: p.color });
       return;
     }
@@ -439,7 +462,7 @@ server.on('error', e => {
   if (e.code === 'EADDRINUSE') console.log(`\n  A porta ${PORT} já está em uso. O jogo já está aberto em outra janela?\n`);
   else console.log(e);
 });
-ensureThree().then(() => server.listen(PORT, '0.0.0.0', () => {
+ensureThree().then(ensureTextures).then(() => server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  ==============================================');
   console.log('     CAÇADORES DA FLORESTA — servidor ligado!');
   console.log('  ==============================================\n');

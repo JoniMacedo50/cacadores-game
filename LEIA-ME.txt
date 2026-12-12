@@ -65,3 +65,6 @@ PARA EXPLORAR: 6 baús do tesouro (+30), 12 cogumelos brilhantes (+5 cada, +30 p
 a cabana do caçador (vida cheia e armadilhas novas), o círculo de pedra (entrem TODOS juntos: +50 para cada e o
 Veado Dourado aparece) e o Curupira, que muda de lugar a cada minuto (+40 para quem encontrar).
 Os bichos mansos vão beber água no lago, os veados andam em manada e o urso fica em pé antes de atacar.
+
+GRÁFICOS: o chão, a casca das árvores e as pedras usam texturas fotográficas do Poly Haven (polyhaven.com, licença CC0).
+O servidor baixa esses arquivos sozinho na primeira vez e guarda em public/tex.
