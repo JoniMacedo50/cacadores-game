@@ -55,3 +55,8 @@ No final cada um ganha medalhas.
 
 RODADA DE 10 MINUTOS, com música que muda quando há perigo, narrador (botões MÚSICA e VOZ ligam/desligam),
 estrelas do time (400 / 800 / 1300 pontos), recorde da família e fogos de artifício no final.
+
+NOITE DA FERA: nos últimos 3 minutos os bichos bravos atacam a fogueira do acampamento. A família defende junta
+(a barra laranja no alto mostra a vida da fogueira). No último minuto aparece A FERA DA NOITE (barra roxa).
+Fera derrotada: +100 para cada um. Fogueira acesa no fim: +50 para cada um.
+QUADRICICLO (G ou botão QUADRICICLO): anda bem mais rápido, mas o barulho espanta os bichos mansos de mais longe.
