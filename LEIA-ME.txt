@@ -81,3 +81,9 @@ tirolesa entre as torres (Benício); caverna do urso com tesouro (+60); loja do 
 - CAPTURA VIVA: bicho preso na armadilha e pego com o dardo vale pontos em dobro.
 - LENDA DA RODADA: em cada caçada aparece o SACI (rouba coisas, prenda ele na armadilha) ou a MULA SEM CABEÇA.
 - CACHORRO novo (caramelo, de coleira) andando ao lado, não mais na frente da arma.
+- LOJA DE ARMAS (no acampamento, tecla V ou botão amarelo): compre com moedas Magnum .44, Escopeta de dois canos,
+  Minigun e as armas dos outros caçadores. Ficam guardadas no aparelho. Q / TROCAR ARMA passa por todas.
+- COGUMELOS-TRAMPOLIM (vermelhos gigantes): pise em cima para ser lançado e planar de ASA-DELTA.
+- FRUTAS COM PODER: guaraná (velocidade), pimenta (dano em dobro), açaí (vida cheia +5).
+- ARCO-ÍRIS: quando a chuva passa, tem um POTE DE OURO (+50) onde ele encosta no chão.
+- VAGA-LUMES à noite.
