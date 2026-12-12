@@ -68,3 +68,7 @@ Os bichos mansos vão beber água no lago, os veados andam em manada e o urso fi
 
 GRÁFICOS: o chão, a casca das árvores e as pedras usam texturas fotográficas do Poly Haven (polyhaven.com, licença CC0).
 O servidor baixa esses arquivos sozinho na primeira vez e guarda em public/tex.
+
+NOVIDADES: cachorro caramelo que fareja o bicho mais perto (ponto laranja no radar); pescaria no lago;
+tirolesa entre as torres (Benício); caverna do urso com tesouro (+60); loja do acampamento com moedas
+(10 pontos = 1 moeda, guardadas no aparelho). Tecla V (ou o botão amarelo que aparece) faz a ação do lugar.

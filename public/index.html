@@ -59,6 +59,8 @@ h1{font-size:clamp(30px,6vw,64px);margin:0 0 4px;letter-spacing:1px;text-shadow:
 #bAim{right:150px;bottom:214px;width:76px;height:76px;font-size:13px;background:rgba(240,200,60,.4)}
 #bSwap{right:252px;bottom:40px;width:66px;height:66px;font-size:10px}
 #bCall{right:196px;bottom:128px;width:62px;height:62px;font-size:11px;background:rgba(90,180,90,.4)}#bCall.off{opacity:.4}
+#bCtx{left:50%;bottom:150px;margin-left:-48px;width:96px;height:56px;border-radius:16px;font-size:13px;background:rgba(255,216,74,.55);display:none}
+#shop{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,18,10,.86);padding:14px;text-align:center}#shop h2{margin:0 0 4px;color:#ffe9a8;font-size:30px}#shopCoins{font-weight:900;color:#ffd84a;margin-bottom:10px}#shopList{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:760px}#shopList button{width:170px;padding:10px;border-radius:14px;border:3px solid #7be05a;background:rgba(30,50,30,.9);color:#fff;font-family:inherit;cursor:pointer}#shopList button b{display:block;font-size:16px}#shopList button span{display:block;font-size:12px;opacity:.85;margin:4px 0}#shopList button i{font-style:normal;font-weight:900;color:#ffd84a}#shopList button.no{border-color:#666;opacity:.6}#shopList button.own{border-color:#ffd84a;background:rgba(70,60,20,.9)}
 #bQuad{left:256px;top:10px;width:58px;height:58px;font-size:9px;background:rgba(200,50,40,.4)}
 #bPing{left:124px;top:10px;width:58px;height:58px;font-size:10px;background:rgba(255,255,255,.25)}#bTrap{left:190px;top:10px;width:58px;height:58px;font-size:10px;background:rgba(160,160,170,.35)}
 #boost{position:absolute;left:50%;bottom:126px;transform:translateX(-50%);font-weight:900;font-size:15px;color:#ffd84a;text-shadow:0 2px 4px #000;white-space:nowrap}
@@ -105,6 +107,7 @@ body:not(.touch) #bAbil{width:74px;height:74px;right:18px;bottom:18px;font-size:
  <div id="bSwap" class="tb">TROCAR<br>ARMA</div>
  <div id="bCall" class="tb">APITO</div>
  <div id="bPing" class="tb">MARCAR</div>
+ <div id="bCtx" class="tb"></div>
  <div id="bQuad" class="tb">QUADRI-<br>CICLO</div>
  <div id="bTrap" class="tb">ARMA-<br>DILHA</div>
  <div id="boost"></div>
@@ -119,9 +122,10 @@ body:not(.touch) #bAbil{width:74px;height:74px;right:18px;bottom:18px;font-size:
   <div class="card" data-c="benjamin" style="--c:#ffd54a"><b>Benjamin</b><i>Metralhadora e Dardo tranquilizante + Soco</i><span>Tiros muito rápidos; o dardo atordoa de longe. Luta com as mãos e atordoa o bicho que estiver pertinho.</span></div>
  </div>
  <button id="bJoin" class="btn">ENTRAR NA FLORESTA</button>
- <div class="tip" id="tip"></div><div class="tip">Cuidado: javalis e ursos atacam! O <b>Urso Gigante</b> (triângulo vermelho no radar) é muito forte: todos podem ferir ele, e quando Papai ou Benjamin atordoam, o dano é em dobro. Torres (quadradinhos brancos no radar) e pedras grandes são lugares para o Benício escalar. O <b>acampamento</b> (ponto laranja) é seguro e recupera a vida. Lobos atacam em matilha, e o <b>Veado Dourado</b> vale 40 pontos. A caçada vai da tarde até a noite (a lanterna acende sozinha). Caixas de suprimentos caem de paraquedas com poderes. Nos últimos 3 minutos é a <b>NOITE DA FERA</b>: os bichos atacam a fogueira e a família defende junta, até a Fera aparecer. Patos voam sobre o lago. <b>Para explorar:</b> 6 baús do tesouro escondidos, 12 cogumelos brilhantes, a cabana do caçador, um círculo de pedra misterioso (entrem todos juntos!) e o Curupira, que aparece e some pela mata. Se alguém desmaiar, chegue perto para levantar.</div>
+ <div class="tip" id="tip"></div><div class="tip">Cuidado: javalis e ursos atacam! O <b>Urso Gigante</b> (triângulo vermelho no radar) é muito forte: todos podem ferir ele, e quando Papai ou Benjamin atordoam, o dano é em dobro. Torres (quadradinhos brancos no radar) e pedras grandes são lugares para o Benício escalar. O <b>acampamento</b> (ponto laranja) é seguro e recupera a vida. Lobos atacam em matilha, e o <b>Veado Dourado</b> vale 40 pontos. A caçada vai da tarde até a noite (a lanterna acende sozinha). Caixas de suprimentos caem de paraquedas com poderes. Nos últimos 3 minutos é a <b>NOITE DA FERA</b>: os bichos atacam a fogueira e a família defende junta, até a Fera aparecer. Patos voam sobre o lago. <b>Para explorar:</b> 6 baús do tesouro escondidos, 12 cogumelos brilhantes, a cabana do caçador, um círculo de pedra misterioso (entrem todos juntos!) e o Curupira, que aparece e some pela mata, e a caverna do urso com um tesouro. Cada um tem um <b>cachorro caramelo</b> que fareja o bicho mais perto (ponto laranja no radar). Dá para <b>pescar</b> no lago, andar de <b>tirolesa</b> entre as torres e gastar moedas na <b>loja</b> do acampamento. Se alguém desmaiar, chegue perto para levantar.</div>
 </div>
 
+<div id="shop"><h2>Loja do acampamento</h2><div id="shopCoins"></div><div id="shopList"></div><button id="shopClose" class="btn" style="font-size:18px;padding:10px 24px">VOLTAR AO JOGO</button><div class="tip">As moedas vêm dos pontos de cada caçada (10 pontos = 1 moeda) e ficam guardadas neste aparelho.</div></div>
 <div id="end" class="ov"><h1>Fim da caçada!</h1><div id="stars"></div><div id="rec"></div><div id="res"></div><button id="bAgain" class="btn">▶ NOVA CAÇADA</button></div>
 <div id="err" class="ov"><h1>Ops!</h1><div class="sub">Não consegui carregar os gráficos 3D.<br>Confira se o computador do servidor está com internet e recarregue a página.</div></div>
 
@@ -129,7 +133,7 @@ body:not(.touch) #bAbil{width:74px;height:74px;right:18px;bottom:18px;font-size:
 const $=id=>document.getElementById(id);
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 document.body.classList.toggle('touch',touch);
-$('tip').textContent=touch?'Dedo esquerdo anda • dedo direito olha • botão vermelho atira • MIRAR dá zoom • TROCAR ARMA • APITO chama bichos • MARCAR avisa o time • ARMADILHA prende bichos • QUADRICICLO corre. Deite o tablet!':'W A S D anda • mouse olha • clique atira • botão direito mira • Q troca de arma • C apito • X marca lugar • T armadilha • G quadriciclo • E habilidade • R recarrega • Espaço pula • Shift corre • Enter começa a caçada';
+$('tip').textContent=touch?'Dedo esquerdo anda • dedo direito olha • botão vermelho atira • MIRAR dá zoom • TROCAR ARMA • APITO chama bichos • MARCAR avisa o time • ARMADILHA prende bichos • QUADRICICLO corre. Deite o tablet!':'W A S D anda • mouse olha • clique atira • botão direito mira • Q troca de arma • C apito • X marca lugar • T armadilha • G quadriciclo • V ação do lugar (pescar, loja, tirolesa) • E habilidade • R recarrega • Espaço pula • Shift corre • Enter começa a caçada';
 let THREE;
 try{THREE=await import('./lib/three.module.js');}catch(e){$('err').style.display='flex';$('lobby').style.display='none';throw e;}
 const {Vector3,Color,Object3D}=THREE;
@@ -289,7 +293,7 @@ let water;
 const BOX0=new THREE.BoxGeometry(1,1,1),CYL0=new THREE.CylinderGeometry(1,1,1,8);
 // ---------- árvores, pedras, mato ----------
 const trees=[],solids=[],climbs=[],grid=new Map();
-const CAB={x:-52,z:-40},CIR={x:50,z:46},nearPOI=(x,z,d)=>Math.hypot(x-CAB.x,z-CAB.z)<d||Math.hypot(x-CIR.x,z-CIR.z)<d;
+const CAB={x:-52,z:-40},CIR={x:50,z:46},CAVE={x:-60,z:34},nearPOI=(x,z,d)=>Math.hypot(x-CAB.x,z-CAB.z)<d||Math.hypot(x-CIR.x,z-CIR.z)<d||Math.hypot(x-CAVE.x,z-CAVE.z)<d+2;
 const gk=(x,z)=>Math.floor(x/6)+','+Math.floor(z/6);
 function addSolid(x,z,r){const o={x,z,r},k=gk(x,z);solids.push(o);(grid.get(k)||grid.set(k,[]).get(k)).push(o);}
 {
@@ -695,6 +699,51 @@ const curuG=new THREE.Group();{const sk=mat('#c98a5a'),leaf=mat('#3f7a34'),fire=
  cap(curuG,.14,.3,sk,0,.72,0);el(curuG,.2,.12,.2,leaf,0,.52,0);el(curuG,.15,.16,.15,sk,0,1.12,0);for(const s of[-1,1]){el(curuG,.025,.03,.02,eyeM,s*.06,1.15,.13);cap(curuG,.045,.34,sk,s*.08,.25,0);el(curuG,.06,.04,.1,sk,s*.08,.04,-.05);seg(curuG,.04,[s*.16,.85,0],[s*.3,.6,.08],sk);}
  for(let i=0;i<7;i++){const a=i/7*6.283;const f=add(curuG,CONE,i%2?fire:fire2,Math.cos(a)*.08,1.36+(i%3)*.04,Math.sin(a)*.08,.07,.34,.07,Math.sin(a)*.4,0,-Math.cos(a)*.4);f.castShadow=false;f.userData.fl=i;}
  const pl=new THREE.PointLight(0xff7a2a,6,9);pl.position.y=1.3;curuG.add(pl);curuG.visible=false;scene.add(curuG);}
+// caverna do urso
+const caveChest={lid:null};{const gy=H(CAVE.x,CAVE.z),cv=new THREE.Group();cv.position.set(CAVE.x,gy,CAVE.z);const rm=new THREE.MeshLambertMaterial({map:texRock,color:'#9a9a94'}),open=Math.atan2(-CAVE.z,-CAVE.x);
+ for(let i=0;i<11;i++){const a=open+.75+i/10*(6.283-1.5),x=Math.cos(a)*5.2,z=Math.sin(a)*5.2,sx=2.5+((i*5)%3)*.3;const b=el(cv,sx,3.6+((i*3)%2)*.5,sx,rm,x,H(CAVE.x+x,CAVE.z+z)-gy+1.6,z,0,i);addSolid(CAVE.x+x,CAVE.z+z,2.1);}
+ for(const[x,z,sc]of[[0,0,6.4],[1.2,-1,4.6],[-1.4,1.2,4.4]])el(cv,sc,1.5,sc,rm,x,5.3,z,0,x);
+ const wm=new THREE.MeshLambertMaterial({map:texBark,color:'#b07a45'}),ch=new THREE.Group();ch.position.set(-Math.cos(open)*2.2,0,-Math.sin(open)*2.2);ch.rotation.y=-open+1.57;add(ch,BOX,wm,0,.34,0,1.2,.62,.75);add(ch,BOX,exGold,0,.34,0,1.24,.12,.79);
+ const lid=new THREE.Group();lid.position.set(0,.66,-.37);add(lid,BOX,wm,0,.12,.37,1.2,.24,.75);add(lid,BOX,exGold,0,.12,.37,1.24,.07,.79);ch.add(lid);cv.add(ch);caveChest.lid=lid;
+ const gl=new THREE.PointLight(0xffc24a,7,7);gl.position.set(ch.position.x,1,ch.position.z);cv.add(gl);caveChest.light=gl;
+ for(let i=0;i<5;i++){const a=open+1.2+i*.9;const m=add(cv,SPH,exGlow,Math.cos(a)*2.9,.12,Math.sin(a)*2.9,.12,.08,.12);m.castShadow=false;}
+ cv.traverse(o=>{if(o.isMesh&&o.material===rm)o.castShadow=SHADOWS;});scene.add(cv);}
+// tirolesa entre as torres
+const towers=climbs.filter(c=>c.kind==='tower');{const done=new Set(),lm=new THREE.LineBasicMaterial({color:'#2a2a2a'});
+ towers.forEach((a,i)=>{let bj=-1,bd=1e9;towers.forEach((b,j)=>{if(i===j)return;const d=Math.hypot(a.x-b.x,a.z-b.z);if(d<bd){bd=d;bj=j;}});a.zip=towers[bj];const key=Math.min(i,bj)+'-'+Math.max(i,bj);if(bj<0||done.has(key))return;done.add(key);
+  const b=towers[bj],g=new THREE.BufferGeometry().setFromPoints([new Vector3(a.x,a.top+1.9,a.z),new Vector3((a.x+b.x)/2,(a.top+b.top)/2+1.2,(a.z+b.z)/2),new Vector3(b.x,b.top+1.9,b.z)]);scene.add(new THREE.Line(g,lm));});}
+// cachorro caramelo
+const dog=makeAnimal('fox',1);dog.b.scale.setScalar(.95);dog.g.visible=false;dog.sniff=null;dog.barkT=0;
+function dogTick(dt,t){
+ if(!joined||me.down||me.up||me.climb){dog.g.visible=joined&&!me.down;if(!joined)return;}else dog.g.visible=true;
+ let best=null,bd=30;for(const a of animals){if(!a||a===dog||a.st===0||a.type==='duck'||a.type==='fera')continue;const d=Math.hypot(a.x-me.x,a.z-me.z);if(d<bd){bd=d;best=a;}}dog.sniff=best;
+ const side=me.yaw+2.2,gx=me.x+Math.sin(side)*-1.6,gz=me.z+Math.cos(side)*-1.6,dx=gx-dog.x,dz=gz-dog.z,d=Math.hypot(dx,dz);
+ if(d>40){dog.x=gx;dog.z=gz;}else if(d>.6){const sp=Math.min(d*3,me.quad?15:9)*dt;dog.x+=dx/d*sp;dog.z+=dz/d*sp;dog.trot=Math.atan2(dx,dz);}else if(best)dog.trot=Math.atan2(best.x-dog.x,best.z-dog.z);
+ dog.tx=dog.x;dog.tz=dog.z;dog.st=d>.6?3:1;updAnimal(dog,dt,t);
+ dog.barkT-=dt;if(best&&dog.barkT<=0&&d<4){dog.barkT=best.type==='bear'||best.type==='giant'||best.type==='wolf'?2.2:5;const v=.5;tone('square',520,380,.12*v,.07);tone('square',560,400,.12*v,.07,1,.13);}
+}
+// pescaria
+const bobber=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:'#ff3b2f'}));bobber.scale.setScalar(.09);bobber.visible=false;scene.add(bobber);
+const fish={st:0,t:0};
+function fishAction(){
+ if(fish.st===0){fish.st=1;fish.t=2+Math.random()*3.5;camera.getWorldDirection(_d);const px=clamp(me.x+_d.x*5,POND.x-POND.r,POND.x+POND.r),pz=clamp(me.z+_d.z*5,POND.z-POND.r,POND.z+POND.r);bobber.position.set(px,H(POND.x,POND.z)+1.3,pz);bobber.visible=true;big('Linha na água... espere fisgar!','#9fd8ff');nz('highpass',2500,.15,.15);}
+ else if(fish.st===1){fish.st=0;bobber.visible=false;big('Cedo demais! O peixe fugiu','#fff');}
+ else{const r=Math.random(),f=r<.5?['um lambari',5]:r<.8?['uma traíra',10]:r<.95?['um tucunaré',20]:['um DOURADO',35];fish.st=0;bobber.visible=false;send({t:'fish',pts:f[1]});big(`Pescou ${f[0]}! +${f[1]}`,'#ffd84a');floatText('+'+f[1],bobber.position.x,bobber.position.y+1,bobber.position.z);snd.ding();if(f[1]>=20)say('Que peixão!');}
+}
+function fishTick(dt,t){if(fish.st===0)return;if(Math.hypot(me.x-POND.x,me.z-POND.z)>POND.r+8){fish.st=0;bobber.visible=false;return;}
+ fish.t-=dt;bobber.position.y=H(POND.x,POND.z)+1.3+Math.sin(t*(fish.st===2?22:3))*(fish.st===2?.12:.03);
+ if(fish.st===1&&fish.t<=0){fish.st=2;fish.t=1.1;big('FISGOU! APERTE AGORA!','#7dff5a');tone('sine',900,1400,.2,.12);}
+ else if(fish.st===2&&fish.t<=0){fish.st=0;bobber.visible=false;big('O peixe escapou...','#fff');}}
+// tirolesa
+function zipAction(){const a=me.tree,b=a&&a.zip;if(!me.up||!b)return;const d=Math.hypot(a.x-b.x,a.z-b.z);me.up=false;me.tree=b;me.climb={t:0,dur:Math.max(1.5,d/15),x0:me.x,z0:me.z,y0:me.y,x1:b.x,z1:b.z,y1:b.top,goUp:true};big('TIROLESA!','#5fb4ff');nz('bandpass',900,.25,Math.max(1.5,d/15));}
+// moedas e loja
+const SHOP=[['mag','Pente estendido','+50% de munição em todas as armas',40],['aim','Mira firme','Tiros bem mais precisos',30],['speed','Botas rápidas','Anda 12% mais rápido',40],['call','Apito potente','Apito recarrega em metade do tempo',25]];
+let coins=0,perks={};try{coins=+(localStorage.getItem('cf_moedas')||0);perks=JSON.parse(localStorage.getItem('cf_perks')||'{}');}catch(e){}
+function saveShop(){try{localStorage.setItem('cf_moedas',coins);localStorage.setItem('cf_perks',JSON.stringify(perks));}catch(e){}}
+function drawShop(){$('shopCoins').textContent=coins+' moedas';$('shopList').innerHTML=SHOP.map(([k,n,d,p])=>`<button data-k="${k}" class="${perks[k]?'own':coins<p?'no':''}"><b>${n}</b><span>${d}</span><i>${perks[k]?'COMPRADO':p+' moedas'}</i></button>`).join('');}
+function openShop(o){$('shop').style.display=o?'flex':'none';if(o){drawShop();if(document.pointerLockElement)document.exitPointerLock();}else if(!touch&&joined)cvs.requestPointerLock();}
+function ctxKind(){return me.up&&me.tree&&me.tree.kind==='tower'&&me.tree.zip?'zip':!me.up&&Math.hypot(me.x-POND.x,me.z-POND.z)<POND.r+6?'fish':Math.hypot(me.x,me.z)<8?'shop':'';}
+function ctxAction(){if(!joined||me.down)return;const k=ctxKind();if(k==='zip')zipAction();else if(k==='fish')fishAction();else if(k==='shop')openShop($('shop').style.display!=='flex');}
 let exInfo=null,exFound='';
 function exTick(dt,t){
  if(!exInfo)return;const[cs,ss,ci,cu]=exInfo,night=dayK>.85;
@@ -702,6 +751,7 @@ function exTick(dt,t){
  ss.forEach((c,i)=>{const o=shrooms[i];if(!o)return;o.g.visible=!c[2];o.g.position.set(c[0],H(c[0],c[1]),c[1]);o.pl.intensity=night?5:1.2;});
  const lit=!!ci;circleG.userData.disc.material.opacity=lit?.75+.2*Math.sin(t*4):.2+.08*Math.sin(t*1.5);circleG.userData.light.intensity=lit?22:night?4:0;circleG.userData.disc.rotation.z=t*.3;
  curuG.visible=true;curuG.position.set(cu[0],H(cu[0],cu[1])+Math.abs(Math.sin(t*5))*.12,cu[1]);curuG.rotation.y=Math.atan2(camera.position.x-cu[0],camera.position.z-cu[1]);for(const f of curuG.children)if(f.userData.fl!==undefined)f.scale.y=.34*(1+.3*Math.sin(t*12+f.userData.fl));
+ caveChest.lid.rotation.x=lerp(caveChest.lid.rotation.x,exInfo[4]?-1.9:0,Math.min(1,dt*6));caveChest.light.intensity=exInfo[4]?0:7+2*Math.sin(t*5);
  const nc=cs.filter(c=>c[2]).length,ns=ss.filter(c=>c[2]).length,txt=`Baús ${nc}/6  •  Cogumelos ${ns}/12`;if(txt!==exFound){exFound=txt;$('exc').textContent=txt;}
 }
 function makeQuad(){const g=new THREE.Group(),red=new THREE.MeshStandardMaterial({color:'#c22f24',roughness:.4,metalness:.3}),blk=mat('#1b1b1e'),stl=metal('#8a8e94',.4);
@@ -799,7 +849,7 @@ const keys={},joy={x:0,y:0};
 
 // ---------- entradas ----------
 addEventListener('keydown',e=>{keys[e.code]=true;if(!joined)return;
- if(e.code==='KeyE'||e.code==='KeyF')ability();if(e.code==='KeyQ'||e.code==='Digit1'||e.code==='Digit2')swap(e.code==='Digit1'?0:e.code==='Digit2'?1:1-gi);if(e.code==='KeyC')callAnimals();if(e.code==='KeyX')pingHere();if(e.code==='KeyG')toggleQuad();if(e.code==='KeyT')placeTrap();if(e.code==='KeyR')reload();if(e.code==='Enter')startRound();if(e.code==='Space')e.preventDefault();});
+ if(e.code==='KeyE'||e.code==='KeyF')ability();if(e.code==='KeyQ'||e.code==='Digit1'||e.code==='Digit2')swap(e.code==='Digit1'?0:e.code==='Digit2'?1:1-gi);if(e.code==='KeyC')callAnimals();if(e.code==='KeyV')ctxAction();if(e.code==='KeyX')pingHere();if(e.code==='KeyG')toggleQuad();if(e.code==='KeyT')placeTrap();if(e.code==='KeyR')reload();if(e.code==='Enter')startRound();if(e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>keys[e.code]=false);
 // iPhone/Safari: bloqueia zoom por toque duplo e por pinça
 for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
@@ -831,19 +881,21 @@ function drag(el,onDown,onMove,onUp){
  drag($('lookZone'),null,(dx,dy)=>look(dx,dy,.0052));
  drag($('bFire'),()=>{firing=true;$('bFire').classList.add('on');},(dx,dy)=>look(dx,dy,.0052),()=>{firing=false;$('bFire').classList.remove('on');});
  drag($('bAim'),()=>{aiming=!aiming;$('bAim').classList.toggle('on',aiming);});
+ drag($('bCtx'),()=>ctxAction());
  drag($('bQuad'),()=>toggleQuad());
  drag($('bPing'),()=>pingHere());drag($('bTrap'),()=>placeTrap());
  drag($('bSwap'),()=>swap(1-gi));drag($('bCall'),()=>callAnimals());
  drag($('bAbil'),()=>ability());drag($('bJump'),()=>jump());drag($('bRel'),()=>reload());
 }
 $('oMus').addEventListener('click',()=>{music.on=!music.on;$('oMus').classList.toggle('on',music.on);});$('oVoz').addEventListener('click',()=>{voiceOn=!voiceOn;$('oVoz').classList.toggle('on',voiceOn);if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();});
+$('shopClose').addEventListener('click',()=>openShop(false));$('shopList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=SHOP.find(x=>x[0]===b.dataset.k);if(!it||perks[it[0]]||coins<it[3])return;coins-=it[3];perks[it[0]]=1;saveShop();drawShop();snd.ding();if(joined){ammoArr=CLS[myCls].guns.map((k,i)=>i===gi?ammo:ammoArr[i]);setGun(gi);}});
 $('bStart').addEventListener('click',startRound);$('bAgain').addEventListener('click',startRound);
 document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{myCls=c.dataset.c;document.querySelectorAll('.card').forEach(d=>d.classList.toggle('sel',d===c));}));
 document.querySelector('.card[data-c=benicio]').classList.add('sel');
 $('bJoin').addEventListener('click',()=>{
  initAudio();if(AC&&AC.state==='suspended')AC.resume();say('Bem-vindo à floresta!');
  if(touch){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}}
- joined=true;ammoArr=CLS[myCls].guns.map(k=>GUNS[k].mag);setGun(0);$('bAbil').innerHTML=CLS[myCls].abil;
+ joined=true;ammoArr=CLS[myCls].guns.map(k=>Math.ceil(GUNS[k].mag*(perks.mag?1.5:1)));setGun(0);$('bAbil').innerHTML=CLS[myCls].abil;
  $('lobby').style.display='none';$('hud').style.display='block';send({t:'join',cls:myCls});
  if(!touch)cvs.requestPointerLock();
 });
@@ -921,6 +973,7 @@ function onMsg2(m){
   else{big('A FERA DA NOITE!','#c98cff');say('Cuidado! A Fera da Noite chegou!');snd.horn();snd.roar(1);setTimeout(()=>snd.roar(1),500);me.shake=1;}}
  else if(m.t==='bossdead'){const a=animals[m.id];if(a){a.st=0;a.deadT=0;confetti(a.x,H(a.x,a.z)+4,a.z,48);}big('A FERA FOI DERROTADA! +100','#7dff5a');say('A Fera da Noite foi derrotada! Vocês são heróis!');music.sting([0,4,7,12,16,19,24]);}
  else if(m.t==='camplost'){big('A FOGUEIRA APAGOU!','#ff6b5e');say('Ah não! A fogueira apagou!');}
+ else if(m.t==='cave'){feed(`${m.name} achou o TESOURO DA CAVERNA DO URSO!${m.pts?' (+60)':''}`,m.c);if(m.by===myId){big('TESOURO DA CAVERNA!'+(m.pts?' +60':''),'#ffd84a');music.sting([0,4,7,12,16]);say('Você achou o tesouro da caverna do urso!');confetti(CAVE.x,H(CAVE.x,CAVE.z)+1.2,CAVE.z,24);}}
  else if(m.t==='chest'){const c=exInfo&&exInfo[0][m.i];if(c){confetti(c[0],H(c[0],c[1])+1,c[1],18);floatText(m.pts?'+'+m.pts:'Baú!',c[0],H(c[0],c[1])+1.8,c[1]);}feed(`${m.name} achou um BAÚ DO TESOURO!${m.pts?' (+30)':''}`,m.c);if(m.by===myId){big('BAÚ DO TESOURO!'+(m.pts?' +30':''),'#ffd84a');music.sting([0,4,7,12]);say('Você achou um baú do tesouro!');}}
  else if(m.t==='shroom'){if(m.by===myId){tone('sine',880,1760,.16,.18);big(`Cogumelo brilhante! Faltam ${m.left}`,'#7dffea');}}
  else if(m.t==='allshrooms'){music.sting([0,3,7,10,12,15]);say('Todos os cogumelos brilhantes foram encontrados!');}
@@ -940,12 +993,13 @@ function onMsg2(m){
  else if(m.t==='armor'){big('Ele só se machuca ATORDOADO!','#ffd54a');}
  else if(m.t==='start'){trapsLeft=2;boost.ammo=boost.power=boost.speed=0;$('end').style.display='none';big('VALENDO! 10 minutos','#7dff5a');music.sting([0,4,7,12]);say('Caçada valendo! Boa sorte, caçadores!');streak=0;if(!touch&&joined)cvs.requestPointerLock();}
  else if(m.t==='end'){
-  let h='',tot=0;m.res.forEach((r,i)=>{tot+=r.score;const bag=Object.entries(r.bag||{}).map(([k,v])=>`${TI[k]?TI[k].pl:esc(k)}: ${v|0}`).join(' · ')||'nenhum bicho';
+  let h='',tot=0;m.res.forEach((r,i)=>{tot+=r.score;const bag=Object.entries(r.bag||{}).map(([k,v])=>`${TI[k]?TI[k].pl:k==='fish'?'Peixes':esc(k)}: ${v|0}`).join(' · ')||'nenhum bicho';
    h+=`<div><span style="color:${esc(r.color)}">${i+1}º ${esc(r.name)}</span> — ${r.score|0} pontos<small>${bag}</small>${(r.medals||[]).map(x=>'<em>'+esc(x)+'</em>').join('')}</div>`;});
   let rec=m.record|0;try{rec=Math.max(rec,+(localStorage.getItem('cf_recorde')||0));if((m.team|0)>=rec){rec=m.team|0;localStorage.setItem('cf_recorde',rec);}}catch(e){}
   const st=m.stars|0,g=m.goals||[400,800,1300];$('stars').innerHTML=[0,1,2].map(i=>i<st?`<b style="animation-delay:${.4+i*.5}s">★</b>`:'★').join('');
   for(let i=0;i<st;i++)setTimeout(()=>{snd.ding();},400+i*500);
   $('rec').textContent=(m.newRecord&&m.team>0?'NOVO RECORDE DA FAMÍLIA! ':'')+`Time: ${m.team|0} pontos  •  Recorde da família: ${rec}`+(st<3?`  •  Próxima estrela: ${g[st]} pontos`:'');
+  {const mine=m.res.find(r=>r.name===CLS[myCls].name),gain=mine?Math.round((mine.score|0)/10):0;coins+=gain;saveShop();if(gain)h+=`<div>Você ganhou ${gain} moedas para a loja do acampamento (total: ${coins})</div>`;}
   endT=performance.now()/1000;music.sting([0,4,7,12,16,19,24]);say(st>=3?'Fim da caçada! Três estrelas! Vocês são demais!':st>0?`Fim da caçada! ${st===1?'Uma estrela':'Duas estrelas'}! Muito bem, família!`:'Fim da caçada! Na próxima vocês conseguem!');
   if(m.camp)h+='<div>Acampamento salvo: +50 para cada caçador</div>';if(m.boss)h+='<div>Fera da Noite derrotada: +100 para cada caçador</div>';
   $('res').innerHTML=h;$('end').style.display='flex';if(document.pointerLockElement)document.exitPointerLock();
@@ -961,12 +1015,12 @@ function collide(){
  const r=Math.hypot(me.x,me.z);if(r>91){me.x*=91/r;me.z*=91/r;}
 }
 function jump(){if(me.up){ability();return;}if(!me.climb&&me.stun<=0&&me.y<=H(me.x,me.z)+.02)me.vy=6.6;}
-function setGun(i){gi=i;W={...CLS[myCls],...GUNS[CLS[myCls].guns[i]]};ammo=ammoArr[i];reloadT=0;buildVM(myCls);hudT=0;}
+function setGun(i){gi=i;W={...CLS[myCls],...GUNS[CLS[myCls].guns[i]]};if(perks.mag)W.mag=Math.ceil(W.mag*1.5);if(perks.aim){W.spread*=.55;if(W.hip)W.hip*=.6;}ammo=Math.min(W.mag,ammoArr[i]);reloadT=0;buildVM(myCls);hudT=0;}
 function swap(i){if(!joined||me.down||i===gi)return;ammoArr[gi]=ammo;setGun(i);nextFire=performance.now()/1000+.4;aiming=false;$('bAim').classList.remove('on');snd.click();big(W.gun,'#fff');}
 function toggleQuad(){if(!joined||me.down||me.up||me.climb)return;me.quad=!me.quad;$('bQuad').classList.toggle('on',me.quad);big(me.quad?'Quadriciclo! Segura firme!':'Desceu do quadriciclo','#fff');snd.click();}
 function pingHere(){if(!joined||me.down)return;camera.getWorldPosition(_o);camera.getWorldDirection(_d);const r=castRay(_o,_d,150);send({t:'ping',x:_o.x+_d.x*r.t,z:_o.z+_d.z*r.t});}
 function placeTrap(){if(!joined||me.down||me.up||me.climb)return;if(trapsLeft<=0){big('Sem armadilhas nesta caçada','#fff');return;}send({t:'trap'});}
-let callT=0;function callAnimals(){if(!joined||callT>0||me.down)return;callT=13;send({t:'call'});snd.call();big('Apito de caça: os bichos mansos vêm ver...','#fff');}
+let callT=0;function callAnimals(){if(!joined||callT>0||me.down)return;callT=perks.call?6.5:13;send({t:'call'});snd.call();big('Apito de caça: os bichos mansos vêm ver...','#fff');}
 function reload(){const C=W;if(reloadT>0||ammo===C.mag)return;reloadT=C.reload;snd.click();}
 const _o=new Vector3(),_d=new Vector3(),_p=new Vector3(),_m=new Vector3();
 function castRay(o,d,range){
@@ -1030,7 +1084,7 @@ function move(dt){
  if(me.up)return;
  let ix=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iz=-joy.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
  const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l;}
- const sp=me.stun>0?0:(keys.ShiftLeft||keys.ShiftRight?8.2:touch?6.6:5.6)*(1-aim*.5)*(boost.speed>0?1.6:1)*(me.quad?2.3:1);
+ const sp=me.stun>0?0:(keys.ShiftLeft||keys.ShiftRight?8.2:touch?6.6:5.6)*(1-aim*.5)*(boost.speed>0?1.6:1)*(me.quad?2.3:1)*(perks.speed?1.12:1);
  const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw);
  me.x+=(fx*iz+rx*ix)*sp*dt;me.z+=(fz*iz+rz*ix)*sp*dt;collide();
  if(keys.Space)jump();
@@ -1052,6 +1106,7 @@ function drawRadar(){
  if(crateInfo){const[x,y]=rp(crateInfo[0],crateInfo[1]);rc.fillStyle='#ffd84a';rc.fillRect(x-9,y-9,18,18);rc.fillStyle='#3a2a00';rc.font='900 15px Arial';rc.textAlign='center';rc.fillText('?',x,y+5);}
  for(const p of pings){const[x,y]=rp(p.x,p.z);rc.strokeStyle=p.c;rc.lineWidth=4;rc.beginPath();rc.arc(x,y,7+4*Math.sin(p.life*6),0,7);rc.stroke();}
  {const F=animals.find(a=>a&&a.type==='fera');if(F&&F.st!==0){const[x,y]=rp(F.x,F.z);rc.fillStyle='#c45cff';rc.beginPath();rc.moveTo(x,y-16);rc.lineTo(x+14,y+11);rc.lineTo(x-14,y+11);rc.fill();rc.strokeStyle='#fff';rc.lineWidth=2;rc.stroke();}}
+ if(dog.sniff){const[x,y]=rp(dog.sniff.x,dog.sniff.z);rc.fillStyle='#ffb347';rc.beginPath();rc.arc(x,y,6,0,7);rc.fill();}
  const G=animals.find(a=>a&&a.type==='giant');if(G&&G.st!==0){const dx=G.x-me.x,dz=G.z-me.z;let x=(dx*c-dz*s)*1.5,y=(dx*s+dz*c)*1.5;const l=Math.hypot(x,y);if(l>92){x*=92/l;y*=92/l;}rc.fillStyle='#ff3b1f';rc.beginPath();rc.moveTo(x,y-12);rc.lineTo(x+11,y+9);rc.lineTo(x-11,y+9);rc.fill();}
  rc.fillStyle='#fff';rc.beginPath();rc.moveTo(0,-13);rc.lineTo(9,10);rc.lineTo(0,5);rc.lineTo(-9,10);rc.fill();rc.restore();
 }
@@ -1065,7 +1120,8 @@ function updHUD(dt){
  let lab=C.abil,off=false,hint='';
  if(myCls==='benicio'){if(me.up||me.climb)lab='DESCER';else{const cl=nearClimb();if(!cl)off=true;else hint=touch?'':'[E] Escalar '+(cl.tree?'esta árvore':cl.kind==='tower'?'a torre':'a pedra');}}
  if(b.dataset.l!==lab){b.innerHTML=lab;b.dataset.l=lab;}b.classList.toggle('off',off);
- if(Math.hypot(me.x,me.z)<8&&myHp<100)hint='Acampamento: recuperando a vida';
+ {const k=ctxKind(),lab=k==='zip'?'TIROLESA':k==='fish'?(fish.st===2?'PUXAR!':fish.st===1?'ESPERE...':'PESCAR'):k==='shop'?'LOJA':'';const bc=$('bCtx');bc.style.display=lab&&touch?'flex':'none';if(bc.textContent!==lab)bc.textContent=lab;if(lab&&!touch)hint='[V] '+(k==='zip'?'Tirolesa até a outra torre':k==='fish'?(fish.st===2?'PUXAR O PEIXE!':fish.st===1?'Espere fisgar...':'Pescar no lago'):'Abrir a loja ('+coins+' moedas)');}
+ if(!hint&&Math.hypot(me.x,me.z)<8&&myHp<100)hint='Acampamento: recuperando a vida';
  if(!touch&&!hint)hint=myCls==='benicio'?(me.up?'[E] Descer':''):'[E] '+C.abil.replace('<br>',' ');
  const h=$('hint');h.style.display=hint?'block':'none';h.textContent=hint;
  $('hpb').style.width=clamp(myHp,0,100)+'%';$('hpb').style.background=myHp<35?'#e0463a':'';$('hpt').textContent=Math.max(0,Math.round(myHp));
@@ -1120,7 +1176,7 @@ function frame(nowMs){
  {const F=animals.find(a=>a&&a.type==='fera');if(F&&F.st!==0&&joined&&!party){const d=Math.hypot(F.x-me.x,F.z-me.z);stompT-=dt;if(d<45&&stompT<=0&&F.spd>.5){stompT=.62;const k=1-d/45;me.shake=Math.max(me.shake,k*.35);tone('sine',70,30,.7*k,.3);}}}
  for(const sp of floats)if(sp.visible){sp.life-=dt;sp.position.y+=dt*1.3;const d=sp.position.distanceTo(cp)*.085;sp.scale.set(d*2,d,1);sp.material.opacity=Math.min(1,sp.life*1.5);if(sp.life<=0)sp.visible=false;}
  if(!party)for(const f of fws)f.visible=false;
- rainTick(dt,rainK,cp);setCrate(crateInfo,dt);exTick(dt,t);
+ rainTick(dt,rainK,cp);setCrate(crateInfo,dt);exTick(dt,t);dogTick(dt,t);fishTick(dt,t);
  for(const m of pingBeams)if(m.visible){m.life-=dt;m.material.opacity=.5*Math.min(1,m.life/2)*(.7+.3*Math.sin(t*8));if(m.life<=0)m.visible=false;}
  for(let i=pings.length-1;i>=0;i--){pings[i].life-=dt;if(pings[i].life<=0)pings.splice(i,1);}
  sky.position.copy(cp);
@@ -1128,7 +1184,7 @@ function frame(nowMs){
  renderer.render(scene,camera);
 }
 connect();requestAnimationFrame(frame);
-window.__game={exInfo:()=>exInfo,me,animals,others,CLS,H,climbs,ability,setAim:v=>aiming=v,setDayT:v=>dayTarget=v,get phase(){return phase;}};
+window.__game={exInfo:()=>exInfo,setTree:c=>{me.tree=c;},me,animals,others,CLS,H,climbs,ability,setAim:v=>aiming=v,setDayT:v=>dayTarget=v,get phase(){return phase;}};
 </script>
 </body>
 </html>
