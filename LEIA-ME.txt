@@ -42,3 +42,8 @@ a caçada vai da tarde ao pôr do sol; botão MIRAR (ou botão direito do mouse)
 
 LINK ONLINE: https://cacadores-da-floresta.onrender.com
 Para atualizar o link online depois de mudanças:  git add . && git commit -m "atualização" && git push
+
+ARMAS (Q ou botão TROCAR ARMA): Papai tem pistola e rifle de precisão com luneta; Benício tem escopeta e arco
+silencioso (não assusta os bichos); Benjamin tem metralhadora e dardo tranquilizante (atordoa de longe).
+APITO (C ou botão APITO): chama coelhos e veados para perto. Às vezes chove, com trovão.
+Cada caçada tem uma MISSÃO DO TIME que dá +25 pontos para todos.
