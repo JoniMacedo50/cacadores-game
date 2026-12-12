@@ -11,14 +11,14 @@ COMO LIGAR (no computador)
 COMO ENTRAR (tablets e celulares, no MESMO Wi-Fi)
 1. Abra o Chrome e digite o endereço que apareceu na janela.
 2. Escolha o caçador e toque em ENTRAR NA FLORESTA.
-3. Quando todos estiverem dentro, toque em COMEÇAR CAÇADA (3 minutos).
+3. Quando todos estiverem dentro, toque em COMEÇAR CAÇADA (10 minutos).
 
 CAÇADORES
 - Papai: pistola + Força Bruta (atordoa os bichos em volta; o urso não derruba ele)
 - Benício: escopeta + Escalar árvores, pedras e torres (lá de cima os bichos não veem ele)
 - Benjamin: metralhadora + Soco (atordoa o bicho de perto)
 
-PONTOS: coelho 5 · veado 10 · javali 15 · lobo 20 · urso 30 · VEADO DOURADO 40 · URSO GIGANTE 50 para cada um que ajudou
+PONTOS: coelho 5 · veado 10 · javali 15 · pato 15 · raposa 15 · lobo 20 · urso 30 · VEADO DOURADO 40 · URSO GIGANTE 50 para cada um que ajudou
 
 PERIGO: javalis e ursos atacam e tiram vida. Quem desmaiar é levantado por um amigo que
 chegar perto (ou volta sozinho ao acampamento depois de alguns segundos).
@@ -47,3 +47,11 @@ ARMAS (Q ou botão TROCAR ARMA): Papai tem pistola e rifle de precisão com lune
 silencioso (não assusta os bichos); Benjamin tem metralhadora e dardo tranquilizante (atordoa de longe).
 APITO (C ou botão APITO): chama coelhos e veados para perto. Às vezes chove, com trovão.
 Cada caçada tem uma MISSÃO DO TIME que dá +25 pontos para todos.
+
+MAIS NOVIDADES: caixas de suprimentos caem de paraquedas (quadrado amarelo no radar) e dão vida cheia ao time,
+munição infinita, dano em dobro ou super velocidade. MARCAR (X) mostra um lugar para o time. ARMADILHA (T): 2 por caçada,
+prende o bicho que pisar. Patos voam sobre o lago, raposas correm pela mata. O fim da caçada é à noite, com lanterna.
+No final cada um ganha medalhas.
+
+RODADA DE 10 MINUTOS, com música que muda quando há perigo, narrador (botões MÚSICA e VOZ ligam/desligam),
+estrelas do time (400 / 800 / 1300 pontos), recorde da família e fogos de artifício no final.

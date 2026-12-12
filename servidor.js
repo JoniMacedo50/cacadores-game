@@ -83,15 +83,21 @@ const TYPES = {
   boar: { hp: 4, pts: 15, walk: 1.4, run: 7.5, fear: 13, aggro: 7, dmg: 20, reach: 1.5, count: 5 },
   bear: { hp: 8, pts: 30, walk: 1.2, run: 6.6, fear: 0, aggro: 16, dmg: 30, reach: 1.9, count: 2 },
   wolf: { hp: 3, pts: 20, walk: 1.9, run: 8.4, fear: 0, aggro: 15, dmg: 12, reach: 1.5, count: 4 },
+  fox: { hp: 2, pts: 15, walk: 2, run: 10.5, fear: 16, count: 4 },
+  duck: { hp: 1, pts: 15, walk: 5, run: 9, fear: 0, count: 5, fly: true },
   gold: { hp: 3, pts: 40, walk: 2.2, run: 12, fear: 26, count: 1 },
   giant: { hp: 45, pts: 50, walk: 1.2, run: 6.1, fear: 0, aggro: 22, dmg: 45, reach: 3.3, count: 1 }
 };
-const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant', 'wolf', 'gold'];
+const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant', 'wolf', 'gold', 'fox', 'duck'];
+const POND = { x: 22, z: -16 }, CRATE_KINDS = ['heal', 'ammo', 'power', 'speed'];
+let crate = null, nextCrate = 0; const traps = [];
 const CAMP_R = 8;
 const GUN_KINDS = ['pistol', 'rifle', 'shotgun', 'bow', 'smg', 'dart'];
 const MISSIONS = [['boar', 3], ['deer', 4], ['wolf', 3], ['rabbit', 5], ['bear', 2]];
-let weather = 0, mission = null;
-const WORLD_R = 88, ROUND_MS = 180000;
+let weather = 0, mission = null, record = 0, nextWeather = 0;
+try { record = JSON.parse(fs.readFileSync(path.join(__dirname, 'recorde.json'), 'utf8')).record | 0; } catch (e) { }
+function newMission() { let m; do { m = MISSIONS[Math.floor(Math.random() * MISSIONS.length)]; } while (mission && m[0] === mission.type); mission = { type: m[0], need: m[1], have: 0, done: false }; }
+const WORLD_R = 88, ROUND_MS = Number(process.env.ROUND_MS) || 600000;
 const players = new Map(), animals = [];
 let phase = 'lobby', roundEnd = 0, nextId = 1;
 
@@ -160,19 +166,36 @@ function contact(a, p) {
   p.conn.send({ t: 'hit', dmg, x: a.x, z: a.z });
   if (p.hp <= 0) {
     p.hp = 0; p.down = true; p.downT = 8;
-    p.conn.send({ t: 'down' });
+    p.conn.send({ t: 'down' }); broadcast({ t: 'fell', name: p.name });
     broadcast({ t: 'feed', msg: `${nm} derrubou ${p.name}! Alguém ajuda!`, c: '#ff8a65' });
   } else broadcast({ t: 'feed', msg: `${nm} atacou ${p.name}!`, c: '#ff8a65' });
 }
+function tickCrate(now) {
+  if (phase !== 'play') { crate = null; return; }
+  if (now > nextWeather) { nextWeather = now + rand(70000, 130000); weather = weather ? 0 : (Math.random() < .5 ? 1 : 0); }
+  if (crate && now > crate.until) crate = null;
+  if (!crate && now > nextCrate) {
+    let x = 0, z = 0; for (let i = 0; i < 20; i++) { const a = Math.random() * 6.283, r = rand(14, 70); x = Math.cos(a) * r; z = Math.sin(a) * r; if (Math.hypot(x - POND.x, z - POND.z) > 14) break; }
+    crate = { x, z, kind: CRATE_KINDS[Math.floor(Math.random() * CRATE_KINDS.length)], until: now + 38000, born: now }; nextCrate = now + 50000;
+    broadcast({ t: 'feed', msg: 'Uma CAIXA DE SUPRIMENTOS caiu de paraquedas! Veja o quadrado amarelo no radar.', c: '#ffd54a' }); broadcast({ t: 'crate' });
+  }
+  if (crate && now - crate.born > 4000) for (const p of players.values()) {
+    if (!p.joined || p.down || Math.hypot(p.x - crate.x, p.z - crate.z) > 2.4) continue;
+    const k = crate.kind; crate = null;
+    if (k === 'heal') { for (const q of players.values()) if (q.joined && !q.down) q.hp = 100; broadcast({ t: 'feed', msg: `${p.name} pegou a caixa: VIDA CHEIA para o time!`, c: p.color }); }
+    else { if (k === 'power') p.powerUntil = now + 20000; broadcast({ t: 'feed', msg: `${p.name} pegou a caixa: ${k === 'power' ? 'DANO EM DOBRO' : k === 'ammo' ? 'MUNIÇÃO INFINITA' : 'SUPER VELOCIDADE'} por 20 segundos!`, c: p.color }); }
+    p.conn.send({ t: 'boost', kind: k, dur: 20 }); break;
+  }
+}
 function tickPlayers(dt) {
-  const now = Date.now();
+  const now = Date.now(); tickCrate(now);
   for (const p of players.values()) {
     if (!p.joined) continue;
     if (p.down) {
       let mate = false;
       for (const q of players.values()) if (q !== p && q.joined && !q.down && Math.hypot(q.x - p.x, q.z - p.z) < 3.5) mate = true;
       p.downT -= dt * (mate ? 5 : 1);
-      if (p.downT <= 0) { p.down = false; p.hp = mate ? 60 : 100; p.lastHit = now; p.conn.send({ t: 'up', camp: !mate }); if (!mate) { p.x = 0; p.z = 0; } }
+      if (p.downT <= 0) { if (mate) { let best = null, bd = 9; for (const q of players.values()) { const dd = Math.hypot(q.x - p.x, q.z - p.z); if (q !== p && q.joined && !q.down && dd < bd) { bd = dd; best = q; } } if (best) { best.revives++; broadcast({ t: 'feed', msg: `${best.name} levantou ${p.name}!`, c: best.color }); } } p.down = false; p.hp = mate ? 60 : 100; p.lastHit = now; p.conn.send({ t: 'up', camp: !mate }); if (!mate) { p.x = 0; p.z = 0; } }
     } else if (p.hp < 100 && Math.hypot(p.x, p.z) < CAMP_R) p.hp = Math.min(100, p.hp + 18 * dt);
     else if (p.hp < 100 && now - p.lastHit > 6000) p.hp = Math.min(100, p.hp + 4 * dt);
   }
@@ -183,6 +206,13 @@ function tick(dt) {
     const T = TYPES[a.type];
     if (a.state === 'dead') { if (now - a.deadAt > 7000) resetAnimal(a); continue; }
     if (a.state === 'stun') { a.timer -= dt; if (a.timer <= 0) newWander(a); continue; }
+    if (T.fly) { // patos voam em círculos sobre o lago
+      if (a.ang === undefined) { a.ang = Math.random() * 6.283; a.rad = rand(9, 24); a.dir = Math.random() < .5 ? 1 : -1; }
+      a.ang += a.dir * T.walk / a.rad * dt; a.x = POND.x + Math.cos(a.ang) * a.rad; a.z = POND.z + Math.sin(a.ang) * a.rad;
+      a.rot = Math.atan2(-Math.sin(a.ang) * a.dir, Math.cos(a.ang) * a.dir); a.state = 'walk'; continue;
+    }
+    for (let i = traps.length - 1; i >= 0; i--) { const tr = traps[i]; if (Math.hypot(tr.x - a.x, tr.z - a.z) < 1.4) { traps.splice(i, 1); a.state = 'stun'; a.timer = a.type === 'giant' ? 4 : 7; a.speed = 0; broadcast({ t: 'trap', x: tr.x, z: tr.z, id: a.id }); broadcast({ t: 'feed', msg: `Um bicho caiu na armadilha de ${tr.name}!`, c: tr.c }); break; } }
+    if (a.state === 'stun') continue;
     const [p, d] = nearestPlayer(a);
     if (T.aggro) {
       if (a.state === 'charge') {
@@ -222,8 +252,9 @@ function damage(a, p, dmg, stun) {
       mission.done = true;
       for (const q of players.values()) if (q.joined) q.score += 25;
       broadcast({ t: 'feed', msg: 'MISSÃO DO TIME CUMPRIDA! +25 pontos para cada caçador!', c: '#7dff5a' }); broadcast({ t: 'mission' });
+      setTimeout(() => { if (phase === 'play' && mission && mission.done) { newMission(); broadcast({ t: 'feed', msg: 'Nova missão do time!', c: '#7dff5a' }); } }, 9000);
     }
-    if (counted) for (const id of team) { const q = players.get(id); if (q) { q.score += pts; q.bag[a.type] = (q.bag[a.type] || 0) + 1; } }
+    if (counted) for (const id of team) { const q = players.get(id); if (q) { q.score += pts; q.bag[a.type] = (q.bag[a.type] || 0) + 1; q.kills++; if (giant) q.giant = true; } }
     broadcast({ t: 'kill', id: a.id, by: p.id, team, name: giant && team.length > 1 ? 'O time' : p.name, c: p.color, type: a.type, pts });
   } else {
     broadcast({ t: 'hurt', id: a.id, by: p.id });
@@ -237,19 +268,30 @@ function startRound(p) {
   phase = 'play'; roundEnd = Date.now() + ROUND_MS;
   for (const q of players.values()) { q.score = 0; q.bag = {}; q.hp = 100; q.down = false; }
   initAnimals();
-  weather = Math.random() < .4 ? 1 : 0;
-  { const m = MISSIONS[Math.floor(Math.random() * MISSIONS.length)]; mission = { type: m[0], need: m[1], have: 0, done: false }; }
+  weather = Math.random() < .4 ? 1 : 0; crate = null; nextCrate = Date.now() + 22000; traps.length = 0;
+  for (const q of players.values()) { q.trapsLeft = 2; q.shots = 0; q.hitShots = 0; q.revives = 0; q.kills = 0; q.giant = false; q.powerUntil = 0; }
+  mission = null; newMission(); nextWeather = Date.now() + 100000;
   broadcast({ t: 'start', by: p.name });
   setTimeout(() => { if (phase === 'play') broadcast({ t: 'feed', msg: 'Um VEADO DOURADO foi visto na floresta! Vale 40 pontos!', c: '#ffd54a' }); }, 20000);
 }
 function endRound() {
   phase = 'end';
-  const res = [...players.values()].filter(p => p.joined).sort((a, b) => b.score - a.score).map(p => ({ name: p.name, color: p.color, score: p.score, bag: p.bag }));
-  broadcast({ t: 'end', res });
+  const ps = [...players.values()].filter(p => p.joined), acc = p => p.shots >= 5 ? p.hitShots / p.shots : 0;
+  const top = (f) => { let b = null; for (const p of ps) if (f(p) > 0 && (!b || f(p) > f(b))) b = p; return b; };
+  const bestAcc = top(acc), bestKills = top(p => p.kills), bestRev = top(p => p.revives);
+  const res = ps.sort((a, b) => b.score - a.score).map(p => {
+    const medals = [];
+    if (p === bestKills) medals.push('Maior caçador'); if (p === bestAcc) medals.push(`Melhor pontaria (${Math.round(acc(p) * 100)}%)`);
+    if (p === bestRev) medals.push('Anjo da guarda'); if (p.giant) medals.push('Caça-gigante'); if (mission && mission.done) medals.push('Missão cumprida');
+    return { name: p.name, color: p.color, score: p.score, bag: p.bag, medals };
+  });
+  const team = ps.reduce((s, p) => s + p.score, 0), stars = team >= 1300 ? 3 : team >= 800 ? 2 : team >= 400 ? 1 : 0, newRecord = team > record;
+  if (newRecord) { record = team; try { fs.writeFileSync(path.join(__dirname, 'recorde.json'), JSON.stringify({ record })); } catch (e) { } }
+  broadcast({ t: 'end', res, team, stars, record, newRecord, goals: [400, 800, 1300] });
 }
 function snapshot() {
   return {
-    t: 's', ph: phase, w: phase === 'play' ? weather : 0, ms: mission && phase === 'play' ? [TYPE_LIST.indexOf(mission.type), mission.have, mission.need, mission.done ? 1 : 0] : null, tl: phase === 'play' ? Math.max(0, Math.ceil((roundEnd - Date.now()) / 1000)) : 0,
+    t: 's', ph: phase, rl: ROUND_MS / 1000, c: crate ? [r2(crate.x), r2(crate.z), CRATE_KINDS.indexOf(crate.kind)] : null, tr: traps.map(t => [r2(t.x), r2(t.z)]), w: phase === 'play' ? weather : 0, ms: mission && phase === 'play' ? [TYPE_LIST.indexOf(mission.type), mission.have, mission.need, mission.done ? 1 : 0] : null, tl: phase === 'play' ? Math.max(0, Math.ceil((roundEnd - Date.now()) / 1000)) : 0,
     a: animals.map(a => [a.id, TYPE_LIST.indexOf(a.type), r2(a.x), r2(a.z), r2(a.rot), a.state === 'dead' ? 0 : a.state === 'idle' ? 1 : a.state === 'walk' || a.state === 'lure' ? 2 : a.state === 'stun' ? 4 : 3]),
     p: [...players.values()].filter(p => p.joined).map(p => [p.id, p.name, p.color, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), p.score, p.cls, p.up ? 1 : 0, Math.round(p.hp), p.down ? 1 : 0])
   };
@@ -262,7 +304,7 @@ server.on('upgrade', (req, sock) => {
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
   sock.setNoDelay(true);
   const conn = new Conn(sock);
-  const p = { id: nextId++, conn, joined: false, name: '', color: '#fff', cls: 'papai', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, score: 0, bag: {}, up: false, hp: 100, down: false, downT: 0, lastHit: 0 };
+  const p = { id: nextId++, conn, joined: false, name: '', color: '#fff', cls: 'papai', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, score: 0, bag: {}, up: false, hp: 100, down: false, downT: 0, lastHit: 0, trapsLeft: 2, shots: 0, hitShots: 0, revives: 0, kills: 0, giant: false, powerUntil: 0, pingAt: 0 };
   players.set(p.id, p);
   conn.onclose = () => { players.delete(p.id); if (p.joined) broadcast({ t: 'feed', msg: `${p.name} saiu da floresta.`, c: '#ccc' }); };
   conn.onmsg = m => {
@@ -281,7 +323,7 @@ server.on('upgrade', (req, sock) => {
     } else if (m.t === 'shoot') {
       const k = GUN_KINDS.includes(m.k) ? m.k : 'pistol';
       const silent = (k === 'bow' && p.cls === 'benicio') || (k === 'dart' && p.cls === 'benjamin'), tranq = k === 'dart' && p.cls === 'benjamin', maxDmg = k === 'rifle' && p.cls === 'papai' ? 6 : 4;
-      broadcast({ t: 'shot', by: p.id, k });
+      broadcast({ t: 'shot', by: p.id, k }); p.shots++; const pw = Date.now() < p.powerUntil ? 2 : 1; let anyHit = false;
       if (!silent) for (const a of animals) if (a.state !== 'dead' && a.state !== 'stun' && a.type !== 'bear' && a.type !== 'giant' && a.type !== 'wolf' && a.state !== 'charge' && a.state !== 'retreat' && a.state !== 'flee' && Math.hypot(a.x - p.x, a.z - p.z) < 35 && !p.up) setFlee(a, p.x, p.z);
       if (Array.isArray(m.hits)) {
         let total = 0;
@@ -289,20 +331,26 @@ server.on('upgrade', (req, sock) => {
           if (!Array.isArray(h)) continue;
           const a = animals[h[0] | 0], dmg = Math.max(0, Math.min(maxDmg, h[1] | 0));
           if (total + dmg > 8) break; total += dmg;
-          if (dmg && near(a, 240)) damage(a, p, tranq ? 1 : dmg, tranq ? 5 : 0);
+          if (dmg && near(a, 240)) { anyHit = true; damage(a, p, (tranq ? 1 : dmg) * pw, tranq ? 5 : 0); }
         }
+        if (anyHit) p.hitShots++;
       }
+    } else if (m.t === 'ping') {
+      const now = Date.now(); if (now - p.pingAt < 1500) return; p.pingAt = now;
+      broadcast({ t: 'ping', x: r2(+m.x || 0), z: r2(+m.z || 0), by: p.id, name: p.name, c: p.color });
+    } else if (m.t === 'trap') {
+      if (p.trapsLeft > 0 && traps.length < 8) { p.trapsLeft--; traps.push({ x: p.x, z: p.z, name: p.name, c: p.color }); p.conn.send({ t: 'trapok', left: p.trapsLeft }); }
     } else if (m.t === 'call') {
       const now = Date.now(); if (now - (p.callAt || 0) < 12000) return; p.callAt = now;
       broadcast({ t: 'call', by: p.id });
-      for (const a of animals) { const T = TYPES[a.type]; if (!T.aggro && a.state !== 'dead' && a.state !== 'stun' && a.state !== 'flee' && near(a, 55)) { a.state = 'lure'; a.tx = p.x; a.tz = p.z; a.speed = T.walk * 1.7; a.timer = 11; } }
+      for (const a of animals) { const T = TYPES[a.type]; if (!T.aggro && !T.fly && a.state !== 'dead' && a.state !== 'stun' && a.state !== 'flee' && near(a, 55)) { a.state = 'lure'; a.tx = p.x; a.tz = p.z; a.speed = T.walk * 1.7; a.timer = 11; } }
     } else if (m.t === 'slam' && p.cls === 'papai') {
       broadcast({ t: 'slam', by: p.id });
-      for (const a of animals) if (a.state !== 'dead' && near(a, 9)) damage(a, p, 1, 3.5);
+      for (const a of animals) if (a.state !== 'dead' && !TYPES[a.type].fly && near(a, 9)) damage(a, p, 1, 3.5);
     } else if (m.t === 'punch' && p.cls === 'benjamin') {
       broadcast({ t: 'punch', by: p.id });
       const a = animals[m.id | 0];
-      if (Number.isInteger(m.id) && near(a, 4.5)) damage(a, p, 3, 2);
+      if (Number.isInteger(m.id) && a && !TYPES[a.type].fly && near(a, 4.5)) damage(a, p, 3, 2);
     } else if (m.t === 'start') {
       if (phase !== 'play') startRound(p);
     }
