@@ -115,6 +115,7 @@ const TYPES = {
   giant: { hp: 45, pts: 50, walk: 1.2, run: 6.1, fear: 0, aggro: 22, dmg: 45, reach: 3.3, count: 1 }
 };
 const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant', 'wolf', 'gold', 'fox', 'duck', 'fera', 'mula'];
+const SIEGE_ON = process.env.SIEGE === '1'; // cerco da fogueira desligado a pedido
 let siege = 0, campHp = 100, bossDone = false;
 const CABIN = { x: -52, z: -40 }, CIRCLE = { x: 50, z: 46 }, CAVE = { x: -60, z: 34 };
 const camp = { wood: 0, stone: 0, fence: 0, torches: 0, turret: 0, shotAt: 0 };
@@ -363,7 +364,7 @@ function tick(dt) {
       let best = null, bd = 18; for (const a of animals) { if (a.state === 'dead' || !(TYPES[a.type].aggro || TYPES[a.type].legend)) continue; const d = Math.hypot(a.x, a.z); if (d < bd) { bd = d; best = a; } }
       if (best) { camp.shotAt = now; best.hp -= 1; broadcast({ t: 'turret', id: best.id }); if (best.hp <= 0 && !TYPES[best.type].boss && !TYPES[best.type].legend) { best.state = 'dead'; best.speed = 0; best.deadAt = now; broadcast({ t: 'kill', id: best.id, by: 0, team: [], name: 'A balista', c: '#ddd', type: best.type, pts: 0 }); } else if (best.hp <= 0) best.hp = 1; }
     }
-    if (!siege && left <= SIEGE_MS) { siege = 1; campHp = 100; broadcast({ t: 'siege', s: 1 }); broadcast({ t: 'feed', msg: 'A NOITE CHEGOU! Os bichos vão atacar a fogueira. Defendam o acampamento!', c: '#ff8a65' }); }
+    if (SIEGE_ON && !siege && left <= SIEGE_MS) { siege = 1; campHp = 100; broadcast({ t: 'siege', s: 1 }); broadcast({ t: 'feed', msg: 'A NOITE CHEGOU! Os bichos vão atacar a fogueira. Defendam o acampamento!', c: '#ff8a65' }); }
     if (siege === 1 && left <= BOSS_MS) {
       siege = 2; const b = animals.find(a => a.type === 'fera'), an = Math.random() * 6.283;
       if (b) { Object.assign(b, { x: Math.cos(an) * 62, z: Math.sin(an) * 62, rot: an + Math.PI, hp: TYPES.fera.hp, horn: 0, hornBroken: false, state: 'charge', tx: 0, tz: 0, speed: TYPES.fera.walk, deadAt: 0, timer: 0, helpers: new Set() }); broadcast({ t: 'siege', s: 2, id: b.id }); broadcast({ t: 'feed', msg: 'A FERA DA NOITE saiu da mata! Todos juntos!', c: '#c98cff' }); }

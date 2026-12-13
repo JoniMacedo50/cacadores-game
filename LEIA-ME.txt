@@ -96,3 +96,5 @@ tirolesa entre as torres (Benício); caverna do urso com tesouro (+60); loja do 
   a Fera tem menos vida; e quem fica dentro do acampamento reacende a fogueira aos poucos.
 - TEXTURAS: o chão, os troncos e as pedras agora usam de verdade as fotos (antes um defeito impedia a troca),
   com relevo calculado a partir da própria foto e chão sem repetição visível.
+- SEM CERCO: a parte de defender a fogueira à noite (ataque em massa, Fera da Noite e Mula sem Cabeça) foi retirada.
+  A noite continua chegando no fim da caçada, mas sem ataque ao acampamento.
