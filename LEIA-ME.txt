@@ -87,3 +87,8 @@ tirolesa entre as torres (Benício); caverna do urso com tesouro (+60); loja do 
 - FRUTAS COM PODER: guaraná (velocidade), pimenta (dano em dobro), açaí (vida cheia +5).
 - ARCO-ÍRIS: quando a chuva passa, tem um POTE DE OURO (+50) onde ele encosta no chão.
 - VAGA-LUMES à noite.
+- NOVO CAÇADOR: THOMAS (verde). Fuzil e Pistola + GANCHO: mire numa árvore, pedra grande ou torre (até 34 m)
+  e aperte E (ou o botão GANCHO) para ser puxado lá para cima. E de novo para descer.
+- CHAT DE VOZ: botão MIC no alto da tela (ou tecla M). Aperte, permita o microfone e fale com o time.
+  Apertar de novo deixa MUDO (você continua ouvindo). Só funciona no link https (Render), não no endereço de casa.
+  O botão FALAS liga/desliga o narrador do jogo.

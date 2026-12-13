@@ -98,7 +98,8 @@ class Conn {
 const CLS = {
   papai: { name: 'Papai', color: '#e53935' },
   benicio: { name: 'Benício', color: '#1e88e5' },
-  benjamin: { name: 'Benjamin', color: '#fbc02d' }
+  benjamin: { name: 'Benjamin', color: '#fbc02d' },
+  thomas: { name: 'Thomas', color: '#43a047' }
 };
 const TYPES = {
   rabbit: { hp: 1, pts: 5, walk: 1.6, run: 7, fear: 9, count: 9 },
@@ -489,6 +490,9 @@ server.on('upgrade', (req, sock) => {
       const now = Date.now(); if (now - (p.fishAt || 0) < 2500 || Math.hypot(p.x - POND.x, p.z - POND.z) > 18) return; p.fishAt = now;
       const pts = Math.max(0, Math.min(35, m.pts | 0)); if (phase === 'play') { p.score += pts; p.bag.fish = (p.bag.fish || 0) + 1; }
       if (pts >= 20) broadcast({ t: 'feed', msg: `${p.name} pescou um peixão! (+${pts})`, c: p.color });
+    } else if (m.t === 'rtc' && m.d && typeof m.d === 'object') {
+      if (m.to) { const q = players.get(m.to); if (q && q.joined && q !== p) q.conn.send({ t: 'rtc', from: p.id, d: m.d }); }
+      else for (const q of players.values()) if (q !== p && q.joined) q.conn.send({ t: 'rtc', from: p.id, d: m.d });
     } else if (m.t === 'ping') {
       const now = Date.now(); if (now - p.pingAt < 1500) return; p.pingAt = now;
       broadcast({ t: 'ping', x: r2(+m.x || 0), z: r2(+m.z || 0), by: p.id, name: p.name, c: p.color });
