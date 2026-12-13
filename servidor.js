@@ -111,7 +111,7 @@ const TYPES = {
   duck: { hp: 1, pts: 15, walk: 5, run: 9, fear: 0, count: 5, fly: true },
   gold: { hp: 3, pts: 40, walk: 2.2, run: 12, fear: 26, count: 1 },
   mula: { hp: 60, pts: 0, walk: 9, run: 11, fear: 0, dmg: 25, reach: 2.8, count: 1, legend: true },
-  fera: { hp: 150, pts: 0, walk: 2.6, run: 3.6, fear: 0, aggro: 9, dmg: 40, reach: 4.4, count: 1, boss: true },
+  fera: { hp: 110, pts: 0, walk: 2.6, run: 3.6, fear: 0, aggro: 9, dmg: 40, reach: 4.4, count: 1, boss: true },
   giant: { hp: 45, pts: 50, walk: 1.2, run: 6.1, fear: 0, aggro: 22, dmg: 45, reach: 3.3, count: 1 }
 };
 const TYPE_LIST = ['rabbit', 'deer', 'boar', 'bear', 'giant', 'wolf', 'gold', 'fox', 'duck', 'fera', 'mula'];
@@ -293,6 +293,7 @@ function tickSaci(now, dt) {
 }
 function tickPlayers(dt) {
   const now = Date.now(); tickCrate(now); tickExplore(now);
+  if (siege && campHp > 0 && campHp < 100) { let n = 0; for (const p of players.values()) if (p.joined && !p.down && Math.hypot(p.x, p.z) < CAMP_R) n++; campHp = Math.min(100, campHp + n * .5 * dt); } // quem fica no acampamento alimenta a fogueira
   for (const p of players.values()) {
     if (!p.joined) continue;
     if (p.down) {
@@ -308,7 +309,7 @@ function tick(dt) {
   const now = Date.now();
   for (const a of animals) {
     const T = TYPES[a.type];
-    if (a.state === 'dead') { if (now - a.deadAt > (siege && T.aggro ? 3500 : 7000)) resetAnimal(a); continue; }
+    if (a.state === 'dead') { if (now - a.deadAt > (siege && T.aggro ? 12000 : 7000)) resetAnimal(a); continue; }
     if (a.state === 'stun') { a.timer -= dt; if (a.timer <= 0) { a.trapped = false; newWander(a); if (T.legend) a.state = 'charge'; } continue; }
     if (T.legend) { // Mula sem Cabeça: galopa atravessando o mapa
       const dd = Math.hypot(a.tx - a.x, a.tz - a.z);
@@ -328,8 +329,8 @@ function tick(dt) {
     if (siege && T.aggro && campHp > 0) { // noite da fera: os bichos bravos atacam a fogueira
       const dc = Math.hypot(a.x, a.z);
       if (p && d < (T.boss ? 8 : 6)) { a.state = 'charge'; a.tx = p.x; a.tz = p.z; a.speed = T.run; if (d < T.reach && now > (a.hitAt || 0)) { a.hitAt = now + 1600; contact(a, p); a.state = 'charge'; } }
-      else { a.state = 'charge'; a.tx = 0; a.tz = 0; a.speed = (T.boss ? T.walk * (a.hornBroken ? .6 : 1) : T.run * .8) * (camp.torches && dc < 16 ? .7 : 1);
-        if (dc < (T.boss ? 5.5 : 2.8)) { a.speed = 0; campHp = Math.max(0, campHp - (T.boss ? 2.5 : .3) * (1 - .2 * camp.fence) * dt); if (campHp <= 0) { broadcast({ t: 'camplost' }); broadcast({ t: 'feed', msg: 'A FOGUEIRA APAGOU! O acampamento foi tomado...', c: '#ff8a65' }); } } }
+      else { a.state = 'charge'; a.tx = 0; a.tz = 0; a.speed = (T.boss ? T.walk * .8 * (a.hornBroken ? .6 : 1) : T.run * .6) * (camp.torches && dc < 16 ? .7 : 1);
+        if (dc < (T.boss ? 5.5 : 2.8)) { a.speed = 0; campHp = Math.max(0, campHp - (T.boss ? .8 : .1) * (1 - .2 * camp.fence) * dt); if (campHp <= 0) { broadcast({ t: 'camplost' }); broadcast({ t: 'feed', msg: 'A FOGUEIRA APAGOU! O acampamento foi tomado...', c: '#ff8a65' }); } } }
     } else {
       if (T.aggro) {
         if (a.state === 'charge') {
@@ -405,7 +406,7 @@ function startRound(p) {
   for (const q of players.values()) { q.score = 0; q.bag = {}; q.hp = 100; q.down = false; }
   initAnimals();
   resetExplore(); for (const q of players.values()) q.found = 0;
-  Object.assign(camp, { wood: 0, stone: 0, fence: 0, torches: 0, turret: 0 }); lg.kind = Math.random() < .5 ? 'saci' : 'mula'; lg.on = false; lg.mulaAt = 0; Object.assign(lg.saci, exPos(30, 70), { stun: 0, flee: 0, hideUntil: 0, nextSteal: 0 });
+  Object.assign(camp, { wood: 0, stone: 0, fence: 0, torches: 0, turret: 0 }); lg.kind = 'mula'; lg.on = false; lg.mulaAt = 0; Object.assign(lg.saci, exPos(30, 70), { stun: 0, flee: 0, hideUntil: 0, nextSteal: 0 });
   weather = Math.random() < .4 ? 1 : 0; crate = null; nextCrate = Date.now() + 22000; traps.length = 0;
   for (const q of players.values()) { q.trapsLeft = 2; q.shots = 0; q.hitShots = 0; q.revives = 0; q.kills = 0; q.giant = false; q.powerUntil = 0; }
   mission = null; newMission(); nextWeather = Date.now() + 100000 * WEATHER_K;

@@ -79,7 +79,7 @@ tirolesa entre as torres (Benício); caverna do urso com tesouro (+60); loja do 
   construa CERCA, TOCHAS e a BALISTA para aguentar o cerco.
 - PONTO FRACO: acertar o chifre da Fera da Noite quebra ele e dá dano extra.
 - CAPTURA VIVA: bicho preso na armadilha e pego com o dardo vale pontos em dobro.
-- LENDA DA RODADA: em cada caçada aparece o SACI (rouba coisas, prenda ele na armadilha) ou a MULA SEM CABEÇA.
+- LENDA DA RODADA: à noite aparece a MULA SEM CABEÇA. (O Saci foi retirado.)
 - CACHORRO novo (caramelo, de coleira) andando ao lado, não mais na frente da arma.
 - LOJA DE ARMAS (no acampamento, tecla V ou botão amarelo): compre com moedas Magnum .44, Escopeta de dois canos,
   Minigun e as armas dos outros caçadores. Ficam guardadas no aparelho. Q / TROCAR ARMA passa por todas.
@@ -92,3 +92,7 @@ tirolesa entre as torres (Benício); caverna do urso com tesouro (+60); loja do 
 - CHAT DE VOZ: botão MIC no alto da tela (ou tecla M). Aperte, permita o microfone e fale com o time.
   Apertar de novo deixa MUDO (você continua ouvindo). Só funciona no link https (Render), não no endereço de casa.
   O botão FALAS liga/desliga o narrador do jogo.
+- NOITE MAIS FÁCIL: os bichos tiram bem menos vida da fogueira, chegam mais devagar e demoram mais para voltar;
+  a Fera tem menos vida; e quem fica dentro do acampamento reacende a fogueira aos poucos.
+- TEXTURAS: o chão, os troncos e as pedras agora usam de verdade as fotos (antes um defeito impedia a troca),
+  com relevo calculado a partir da própria foto e chão sem repetição visível.

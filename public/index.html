@@ -124,7 +124,7 @@ body:not(.touch) #bAbil{width:74px;height:74px;right:18px;bottom:18px;font-size:
   <div class="card" data-c="thomas" style="--c:#6fe07a"><b>Thomas</b><i>Fuzil e Pistola + Gancho</i><span>Fuzil rápido e certeiro. Mire numa árvore, pedra grande ou torre e lance o gancho: ele puxa você lá para cima, mesmo de longe!</span></div>
  </div>
  <button id="bJoin" class="btn">ENTRAR NA FLORESTA</button>
- <div class="tip" id="tip"></div><div class="tip">Cuidado: javalis e ursos atacam! O <b>Urso Gigante</b> (triângulo vermelho no radar) é muito forte: todos podem ferir ele, e quando Papai ou Benjamin atordoam, o dano é em dobro. Torres (quadradinhos brancos no radar) e pedras grandes são lugares para o Benício escalar. O <b>acampamento</b> (ponto laranja) é seguro e recupera a vida. Lobos atacam em matilha, e o <b>Veado Dourado</b> vale 40 pontos. A caçada vai da tarde até a noite (a lanterna acende sozinha). Caixas de suprimentos caem de paraquedas com poderes. Nos últimos 3 minutos é a <b>NOITE DA FERA</b>: os bichos atacam a fogueira e a família defende junta, até a Fera aparecer. Patos voam sobre o lago. <b>Para explorar:</b> 6 baús do tesouro escondidos, 12 cogumelos brilhantes, a cabana do caçador, um círculo de pedra misterioso (entrem todos juntos!) e o Curupira, que aparece e some pela mata, e a caverna do urso com um tesouro. Cada um tem um <b>cachorro caramelo</b> que fareja o bicho mais perto (ponto laranja no radar). Dá para <b>pescar</b> no lago, andar de <b>tirolesa</b> entre as torres e gastar moedas na <b>loja</b> do acampamento. <b>Juntem madeira e pedra</b> pela mata para construir cerca, tochas e uma balista no acampamento antes da noite. Bicho preso na armadilha e acertado pelo dardo é <b>capturado vivo</b> e vale o dobro. Os chifres da Fera são o ponto fraco. Cada caçada sorteia uma lenda: o <b>Saci</b> ou a <b>Mula sem Cabeça</b>. Se alguém desmaiar, chegue perto para levantar.</div>
+ <div class="tip" id="tip"></div><div class="tip">Cuidado: javalis e ursos atacam! O <b>Urso Gigante</b> (triângulo vermelho no radar) é muito forte: todos podem ferir ele, e quando Papai ou Benjamin atordoam, o dano é em dobro. Torres (quadradinhos brancos no radar) e pedras grandes são lugares para o Benício escalar. O <b>acampamento</b> (ponto laranja) é seguro e recupera a vida. Lobos atacam em matilha, e o <b>Veado Dourado</b> vale 40 pontos. A caçada vai da tarde até a noite (a lanterna acende sozinha). Caixas de suprimentos caem de paraquedas com poderes. Nos últimos 3 minutos é a <b>NOITE DA FERA</b> (quem fica dentro do acampamento reacende a fogueira aos poucos): os bichos atacam a fogueira e a família defende junta, até a Fera aparecer. Patos voam sobre o lago. <b>Para explorar:</b> 6 baús do tesouro escondidos, 12 cogumelos brilhantes, a cabana do caçador, um círculo de pedra misterioso (entrem todos juntos!) e o Curupira, que aparece e some pela mata, e a caverna do urso com um tesouro. Cada um tem um <b>cachorro caramelo</b> que fareja o bicho mais perto (ponto laranja no radar). Dá para <b>pescar</b> no lago, andar de <b>tirolesa</b> entre as torres e gastar moedas na <b>loja</b> do acampamento. <b>Juntem madeira e pedra</b> pela mata para construir cerca, tochas e uma balista no acampamento antes da noite. Bicho preso na armadilha e acertado pelo dardo é <b>capturado vivo</b> e vale o dobro. Os chifres da Fera são o ponto fraco. Cada caçada sorteia uma lenda: o <b>Saci</b> ou a <b>Mula sem Cabeça</b>. Se alguém desmaiar, chegue perto para levantar.</div>
 </div>
 
 <div id="shop"><h2>Loja do acampamento</h2><div id="shopCoins"></div><div id="shopList"></div><h2 style="font-size:22px;margin-top:12px">Loja de armas</h2><div class="tip" style="margin:0 0 8px">Arma comprada fica para sempre neste aparelho. Troque com Q ou TROCAR ARMA.</div><div id="gunList"></div><h2 style="font-size:22px;margin-top:12px">Construções do time</h2><div id="buildStock" style="font-weight:900;color:#d9c9a8;margin-bottom:8px"></div><div id="buildList"></div><button id="shopClose" class="btn" style="font-size:18px;padding:10px 24px">VOLTAR AO JOGO</button><div class="tip">As moedas vêm dos pontos de cada caçada (10 pontos = 1 moeda) e ficam guardadas neste aparelho.</div></div>
@@ -213,7 +213,13 @@ const texRock=canvasTex(256,(x,s)=>{
 // ---------- texturas fotográficas (Poly Haven, CC0) ----------
 const texPineBark=new THREE.CanvasTexture(texBark.image);texPineBark.colorSpace=THREE.SRGBColorSpace;texPineBark.wrapS=texPineBark.wrapT=THREE.RepeatWrapping;texPineBark.repeat.set(2,4);texPineBark.anisotropy=touch?2:8;
 const photoHooks=[];
-function photo(tex,file,rep,bright,hook){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),S=touch?512:1024;c.width=c.height=S;const x=c.getContext('2d');x.filter=`brightness(${bright}) saturate(1.08)`;x.drawImage(im,0,0,S,S);tex.image=c;tex.repeat.set(rep[0],rep[1]);tex.needsUpdate=true;hook&&hook();};im.src='tex/'+file;}
+function photo(tex,file,rep,bright,hook){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),S=touch?512:1024;c.width=c.height=S;const x=c.getContext('2d');x.filter=`brightness(${bright}) saturate(1.08)`;x.drawImage(im,0,0,S,S);tex.dispose();tex.image=c;tex.repeat.set(rep[0],rep[1]);tex.needsUpdate=true;hook&&hook();try{reliefFor(tex,c,x);}catch(e){console.warn('relevo',e);}};im.src='tex/'+file;}
+// relevo: gera um mapa de normais a partir da propria foto (claro = alto) e aplica em tudo que usa a textura
+function reliefFor(tex,c,x){const S=c.width,src=x.getImageData(0,0,S,S).data,h=new Float32Array(S*S);for(let i=0;i<S*S;i++)h[i]=(src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11)/255;
+ const n=document.createElement('canvas');n.width=n.height=S;const nx=n.getContext('2d'),out=nx.createImageData(S,S),o=out.data,K=tex===texGround?5:4,M=S-1;
+ for(let y=0;y<S;y++)for(let X=0;X<S;X++){const l=h[y*S+((X-1)&M)],r=h[y*S+((X+1)&M)],u=h[((y-1)&M)*S+X],d=h[((y+1)&M)*S+X];let a=(l-r)*K,b=(d-u)*K;const q=1/Math.sqrt(a*a+b*b+1),i=(y*S+X)*4;o[i]=(a*q*.5+.5)*255;o[i+1]=(b*q*.5+.5)*255;o[i+2]=(q*.5+.5)*255;o[i+3]=255;}
+ nx.putImageData(out,0,0);const nt=new THREE.CanvasTexture(n);nt.wrapS=nt.wrapT=THREE.RepeatWrapping;nt.repeat.copy(tex.repeat);nt.anisotropy=tex.anisotropy;
+ scene.traverse(ob=>{const m=ob.material;if(m&&m.map===tex&&'normalMap' in m&&!m.normalMap){m.normalMap=nt;m.normalScale=new THREE.Vector2(1,1).multiplyScalar(tex===texGround?1.1:1.4);m.needsUpdate=true;}});}
 
 const sunDir=new Vector3(-.5,.5,-.7).normalize();
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -286,7 +292,11 @@ let water;
  const p=g.attributes.position,col=new Float32Array(p.count*3),c=new Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,H(x,z));groundColor(x,z,c);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:texGround}));m.receiveShadow=true;scene.add(m);photoHooks.push(()=>{m.material.color.setRGB(1.75,1.6,2.1);});
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:texGround}));m.receiveShadow=true;scene.add(m);
+ m.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
+  vec4 c1=texture2D(map,vMapUv);vec4 c2=texture2D(map,mat2(.8,-.6,.6,.8)*vMapUv*.27);float macro=dot(texture2D(map,vMapUv*.021).rgb,vec3(.333));float macro2=dot(texture2D(map,vMapUv.yx*.0067+.37).rgb,vec3(.333));
+  float far=smoothstep(10.,55.,length(vViewPosition));vec4 sampledDiffuseColor=mix(c1,c2,.22+.6*far);sampledDiffuseColor.rgb*=(.62+macro*1.25)*(.8+macro2*.65);diffuseColor*=sampledDiffuseColor;
+ #endif`);};photoHooks.push(()=>{m.material.color.setRGB(1.75,1.6,2.1);});
  const wn=canvasTex(256,(x,s)=>{x.fillStyle='#8080ff';x.fillRect(0,0,s,s);for(let i=0;i<500;i++){x.fillStyle=`rgba(${t2(95,160)|0},${t2(95,160)|0},255,.5)`;x.beginPath();x.ellipse(t2(0,s),t2(0,s),t2(8,26),t2(2,6),t2(0,3),0,7);x.fill();}},{repeat:[5,5]});wn.colorSpace=THREE.NoColorSpace;
  water=new THREE.Mesh(new THREE.CircleGeometry(POND.r+3.8,40),new THREE.MeshStandardMaterial({color:'#2c4a4a',roughness:.06,metalness:.75,normalMap:wn,normalScale:new THREE.Vector2(.35,.35),transparent:true,opacity:.92}));
  water.rotation.x=-Math.PI/2;water.position.set(POND.x,H(POND.x,POND.z)+1.25,POND.z);scene.add(water);
@@ -871,7 +881,7 @@ function initAudio(){
   const bb=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate),bd=bb.getChannelData(0);let last=0;for(let i=0;i<bd.length;i++){last=(last+.03*(Math.random()*2-1))/1.03;bd[i]=last*3.2;}
   const rn=AC.createBufferSource();rn.buffer=bb;rn.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=220;
   rainGain=AC.createGain();rainGain.gain.value=0;rn.connect(lp);lp.connect(hp);hp.connect(rainGain);rainGain.connect(master);rn.start();
-  setInterval(()=>{if(rainK>.4&&Math.random()<.8){const f=1500+Math.random()*1600;tone('sine',f,f*.7,.018*rainK,.07,1,Math.random()*.3);}},260);}
+  setInterval(()=>{if(rainK>.4&&Math.random()<.8){const f=1500+Math.random()*1600;tone('sine',f,f*.7,.009*rainK,.07,1,Math.random()*.3);}},260);}
  engOsc=AC.createOscillator();engOsc.type='sawtooth';engOsc.frequency.value=55;{const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;engGain=AC.createGain();engGain.gain.value=0;engOsc.connect(lp);lp.connect(engGain);engGain.connect(master);engOsc.start();}
  music.init();
  setInterval(()=>{if(Math.random()<.6&&rainK<.5)bird();},2600);
@@ -914,7 +924,7 @@ const music={on:true,g:null,calm:null,dang:null,step:0,next:0,danger:0,
 };
 // ---------- narrador ----------
 let voiceOn=true,ptVoice=null;
-function say(txt){if(!voiceOn||!window.speechSynthesis)return;try{if(!ptVoice){const vs=speechSynthesis.getVoices();ptVoice=vs.find(v=>/pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null;}const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';if(ptVoice)u.voice=ptVoice;u.rate=1.08;u.pitch=.9;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function say(txt){if(!voiceOn||!window.speechSynthesis)return;try{if(!ptVoice){const vs=speechSynthesis.getVoices();ptVoice=vs.find(v=>/pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null;}const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';if(ptVoice)u.voice=ptVoice;u.volume=peers.size?.35:.6;u.rate=1.08;u.pitch=.9;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function bird(){const base=2200+Math.random()*1800,n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)tone('sine',base,base*(1.1+Math.random()*.3),.035,.09,1,i*.13);}
 
 // ================= estado do jogador =================
@@ -1291,7 +1301,7 @@ function frame(nowMs){
  for(const l of tracers)if(l.visible){l.life-=dt;l.material.opacity=Math.max(0,l.life/.09);if(l.life<=0)l.visible=false;}
  for(const m of puffs)if(m.visible){m.life-=dt;m.material.opacity=m.life/.45;m.v.y-=9*dt;m.position.addScaledVector(m.v,dt);if(m.life<=0)m.visible=false;}
  for(const m of rings)if(m.visible){m.life-=dt;const k=1-m.life/.55;m.scale.setScalar(1+k*8.5);m.material.opacity=1-k;if(m.life<=0)m.visible=false;}
- rainK=lerp(rainK,window.__rain??rainTarget,Math.min(1,dt*.6));if(rainGain)rainGain.gain.value=rainK*.5;music.tick(dt);
+ rainK=lerp(rainK,window.__rain??rainTarget,Math.min(1,dt*.6));if(rainGain)rainGain.gain.value=rainK*(peers.size?.1:.2);if(master)master.gain.value=lerp(master.gain.value,peers.size?.4:.8,Math.min(1,dt*3));music.tick(dt);
  worldTick(t,window.__dayOverride??dayTarget,rainK);
  const cp=camera.position;
  for(let i=0;i<NP;i++){let x=pPos[i*3]+dt*.4,y=pPos[i*3+1]+Math.sin(t+i)*dt*.2,z=pPos[i*3+2]+Math.cos(t*.7+i)*dt*.2;
